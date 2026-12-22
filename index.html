@@ -97,119 +97,161 @@
 <body class="text-slate-800 pb-24">
 
     <div id="screenApp">
-        <!-- Sticky Top Header -->
-        <header class="sticky top-0 z-30 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-lg">
-            <div class="max-w-4xl mx-auto px-3 py-3">
+        <!-- Compact Sticky Top Header (~56-64px on mobile) -->
+        <header class="sticky top-0 z-30 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-md">
+            <div class="max-w-4xl mx-auto px-3 py-2">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="bg-white/15 p-2 rounded-xl backdrop-blur-sm border border-white/20">
-                            <svg class="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="bg-white rounded-lg px-2 py-1 shadow-sm shrink-0 flex items-center justify-center">
+                            <svg class="h-7 w-auto" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Yupi">
+                                <defs>
+                                    <filter id="yupiStickerShadow" x="-15%" y="-15%" width="130%" height="130%">
+                                        <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.28"/>
+                                    </filter>
+                                    <radialGradient id="yupiRedGrad" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#ff6b5b"/>
+                                        <stop offset="45%" stop-color="#e11d1d"/>
+                                        <stop offset="100%" stop-color="#991b1b"/>
+                                    </radialGradient>
+                                    <radialGradient id="yupiYellowGrad" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#fef08a"/>
+                                        <stop offset="50%" stop-color="#facc15"/>
+                                        <stop offset="100%" stop-color="#ca8a04"/>
+                                    </radialGradient>
+                                    <radialGradient id="yupiGreenGrad" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#4ade80"/>
+                                        <stop offset="50%" stop-color="#16a34a"/>
+                                        <stop offset="100%" stop-color="#14532d"/>
+                                    </radialGradient>
+                                    <radialGradient id="yupiBlueGrad" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#7dd3fc"/>
+                                        <stop offset="50%" stop-color="#0284c7"/>
+                                        <stop offset="100%" stop-color="#0369a1"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- White sticker outline -->
+                                <g filter="url(#yupiStickerShadow)" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                    <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                    <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                    <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                    <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                    <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                </g>
+                                <!-- Glossy Colored Letters -->
+                                <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="url(#yupiRedGrad)"/>
+                                <ellipse cx="26" cy="30" rx="3.2" ry="6" transform="rotate(-22 26 30)" fill="#ffffff" opacity="0.65"/>
+                                <ellipse cx="56" cy="29" rx="3" ry="5.5" transform="rotate(22 56 29)" fill="#ffffff" opacity="0.6"/>
+
+                                <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="url(#yupiYellowGrad)"/>
+                                <ellipse cx="73" cy="51" rx="2.5" ry="6" fill="#ffffff" opacity="0.7"/>
+
+                                <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="url(#yupiGreenGrad)"/>
+                                <circle cx="137" cy="62" r="7.5" fill="#ffffff"/>
+                                <ellipse cx="121" cy="50" rx="2.5" ry="6.5" fill="#ffffff" opacity="0.6"/>
+
+                                <ellipse cx="177" cy="27" rx="10" ry="9" fill="url(#yupiBlueGrad)"/>
+                                <ellipse cx="174" cy="24" rx="3.5" ry="2.2" transform="rotate(-20 174 24)" fill="#ffffff" opacity="0.75"/>
+                                <rect x="168" y="42" width="18" height="45" rx="9" fill="url(#yupiBlueGrad)"/>
+                                <ellipse cx="173" cy="52" rx="2.5" ry="7" fill="#ffffff" opacity="0.65"/>
                             </svg>
                         </div>
-                        <div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-bold tracking-wider uppercase bg-sky-500/30 text-sky-200 px-1.5 py-0.5 rounded">PT. YIJG • TEKNIK</span>
-                                <span class="text-[10px] text-blue-200 font-mono">F 12/YIJG-T-01</span>
-                                <span id="syncStatusPill" onclick="openSyncModal()" class="cursor-pointer text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-300/30">
-                                    ● Offline / Lokal
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 text-[10px] leading-none">
+                                <span class="font-bold tracking-wide uppercase text-sky-200 truncate">PT. YIJG • Teknik Proses</span>
+                                <span class="text-blue-300 font-mono hidden sm:inline">F 12/YIJG-T-01</span>
+                                <span id="syncStatusPill" onclick="openSyncModal()" class="cursor-pointer font-semibold px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-300/30 shrink-0">
+                                    ● Lokal
                                 </span>
                             </div>
-                            <h1 class="text-sm sm:text-base font-bold leading-tight mt-0.5">Pemeriksaan Harian Starchless</h1>
+                            <h1 class="text-xs sm:text-sm font-bold leading-tight truncate mt-0.5">Checklist Harian Starchless</h1>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button onclick="openSyncModal()" title="Pengaturan Google Sheets" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/20 transition">
-                            <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path>
-                            </svg>
-                            <span class="hidden sm:inline">Sheets</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openSyncModal()" title="Pengaturan Google Sheets" class="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-white/20 transition">
+                            Sheets
                         </button>
-                        <button onclick="openLegendModal()" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/20 transition">
-                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <span>Kode</span>
+                        <button onclick="openLegendModal()" class="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-white/20 transition">
+                            Kode
                         </button>
-                        <button onclick="openRecapModal()" class="flex items-center gap-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-2.5 py-2 rounded-xl shadow transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                            </svg>
-                            <span>Rekap</span>
+                        <button onclick="openRecapModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow transition">
+                            Rekap
                         </button>
                     </div>
                 </div>
 
-                <!-- Date & Shift Switcher Bar -->
-                <div class="mt-3 grid grid-cols-12 gap-2 items-center">
-                    <div class="col-span-5 sm:col-span-4">
-                        <input type="date" id="inspectionDate" onchange="handleDateChange()" class="w-full bg-white/10 border border-white/25 text-white text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400 [color-scheme:dark]">
+                <!-- Slim Progress Strip -->
+                <div class="mt-1.5 flex items-center gap-2">
+                    <div class="flex-1 bg-blue-950/80 rounded-full h-1.5 overflow-hidden border border-white/10">
+                        <div id="progressBar" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
-                    <div class="col-span-7 sm:col-span-8 bg-blue-950/60 p-1 rounded-xl grid grid-cols-3 gap-1 border border-white/10">
-                        <button type="button" onclick="switchShift('1')" id="shiftTab-1" class="shift-tab py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center">
-                            <span>Shift 1 (I)</span>
-                            <span id="shiftBadge-1" class="text-[10px] font-normal opacity-80">0%</span>
-                        </button>
-                        <button type="button" onclick="switchShift('2')" id="shiftTab-2" class="shift-tab py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center">
-                            <span>Shift 2 (II)</span>
-                            <span id="shiftBadge-2" class="text-[10px] font-normal opacity-80">0%</span>
-                        </button>
-                        <button type="button" onclick="switchShift('3')" id="shiftTab-3" class="shift-tab py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center">
-                            <span>Shift 3 (III)</span>
-                            <span id="shiftBadge-3" class="text-[10px] font-normal opacity-80">0%</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Progress Bar -->
-                <div class="mt-2.5">
-                    <div class="flex justify-between text-[11px] font-medium text-blue-100 mb-1">
-                        <span id="progressLabel">Kelengkapan Shift 1: 0 / 0 Item</span>
-                        <span id="progressPercent" class="font-bold text-sky-300">0%</span>
-                    </div>
-                    <div class="w-full bg-blue-950/80 rounded-full h-2 overflow-hidden border border-white/10">
-                        <div id="progressBar" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
-                    </div>
+                    <span id="progressLabel" class="text-[10px] font-medium text-blue-100 whitespace-nowrap">S1: 0/0</span>
+                    <span id="progressPercent" class="text-[10px] font-bold text-sky-300 whitespace-nowrap">0%</span>
                 </div>
             </div>
         </header>
 
         <!-- Main Content Container -->
-        <main class="max-w-4xl mx-auto px-3 pt-3 space-y-3">
+        <main class="max-w-4xl mx-auto px-3 pt-2.5 space-y-2.5">
 
-            <!-- Technician & SPV Input Card -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                        </svg>
-                        <span>Petugas Pelaksana — <span id="currentShiftTitle" class="text-blue-700">Shift 1 (I)</span></span>
-                    </h2>
-                    <span id="saveIndicator" class="text-[11px] text-emerald-600 font-medium flex items-center gap-1 opacity-0 transition-opacity duration-300">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        Tersimpan
-                    </span>
+            <!-- Compact Control Bar: Date, Shift Chips, Technician & SPV Dropdowns -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2.5 space-y-2">
+                <div class="grid grid-cols-12 gap-1.5 items-center">
+                    <div class="col-span-5 sm:col-span-4">
+                        <input type="date" id="inspectionDate" onchange="handleDateChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="col-span-7 sm:col-span-8 bg-slate-100 p-0.5 rounded-xl grid grid-cols-3 gap-1 border border-slate-200">
+                        <button type="button" onclick="switchShift('1')" id="shiftTab-1" class="shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1">
+                            <span>S1</span>
+                            <span id="shiftBadge-1" class="text-[10px] font-normal opacity-80">0%</span>
+                        </button>
+                        <button type="button" onclick="switchShift('2')" id="shiftTab-2" class="shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1">
+                            <span>S2</span>
+                            <span id="shiftBadge-2" class="text-[10px] font-normal opacity-80">0%</span>
+                        </button>
+                        <button type="button" onclick="switchShift('3')" id="shiftTab-3" class="shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1">
+                            <span>S3</span>
+                            <span id="shiftBadge-3" class="text-[10px] font-normal opacity-80">0%</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                        <label for="techName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi <span class="text-rose-500">*</span></label>
-                        <input type="text" id="techName" placeholder="Ketik nama teknisi..." oninput="handlePersonnelChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="flex items-center gap-2">
+                        <label for="techName" class="text-[11px] font-bold text-slate-600 shrink-0 w-16">Teknisi <span class="text-rose-500">*</span></label>
+                        <select id="techName" onchange="handlePersonnelChange()" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">-- Pilih Teknisi (<span id="currentShiftTitle">S1</span>) --</option>
+                            <option value="Fajar Muslim">1. Fajar Muslim</option>
+                            <option value="Tri Supriyono">2. Tri Supriyono</option>
+                            <option value="Anen Satya">3. Anen Satya</option>
+                            <option value="Yunus Rivai">4. Yunus Rivai</option>
+                        </select>
                     </div>
-                    <div>
-                        <label for="spvName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Supervisor (SPV)</label>
-                        <input type="text" id="spvName" placeholder="Ketik nama SPV..." oninput="handlePersonnelChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    <div class="flex items-center gap-2">
+                        <label for="spvName" class="text-[11px] font-bold text-slate-600 shrink-0 w-16">SPV</label>
+                        <select id="spvName" onchange="handlePersonnelChange()" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">-- Pilih Supervisor --</option>
+                            <option value="Kelik Harjono">1. Kelik Harjono</option>
+                            <option value="Reza Aditya">2. Reza Aditya</option>
+                            <option value="Nedi Junaedi">3. Nedi Junaedi</option>
+                            <option value="Muhtar Lutfi">4. Muhtar Lutfi</option>
+                        </select>
                     </div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 px-0.5">
+                    <span>Auto-save lokal aktif per shift</span>
+                    <span id="saveIndicator" class="text-emerald-600 font-semibold opacity-0 transition-opacity duration-300">✓ Tersimpan</span>
                 </div>
             </section>
 
             <!-- Search & Section Filter Bar -->
-            <section class="sticky top-[138px] sm:top-[142px] z-20 bg-slate-100/95 backdrop-blur-md py-2 -mx-3 px-3 border-b border-slate-200/80 space-y-2">
+            <section class="sticky top-[68px] z-20 bg-slate-100/95 backdrop-blur-md py-1.5 -mx-3 px-3 border-b border-slate-200/80 space-y-1.5">
+            <!-- Search & Section Filter Bar -->
+            <section class="sticky top-[62px] z-20 bg-slate-100/95 backdrop-blur-md py-1.5 -mx-3 px-3 border-b border-slate-200/80 space-y-1.5">
                 <div class="relative">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
-                    <input type="text" id="searchInput" oninput="renderChecklist()" placeholder="Cari mesin, item, PV/SV, chiller, RO, motor..." class="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="text" id="searchInput" oninput="renderChecklist()" placeholder="Cari mesin, item, PV/SV, chiller, RO, motor..." class="w-full pl-9 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
@@ -234,6 +276,27 @@
                     </button>
                 </div>
             </section>
+
+            <!-- Locked Shift Banner (Shown after Simpan ke Sheets) -->
+            <div id="shiftLockedCard" class="hidden bg-white rounded-2xl shadow-sm border-2 border-emerald-200 p-6 text-center space-y-4">
+                <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <h3 id="lockedShiftTitle" class="text-base font-extrabold text-slate-900">Checklist Shift 1 (I) Tersimpan</h3>
+                    <p id="lockedShiftSubtitle" class="text-xs text-slate-500">Data telah berhasil dikirim ke Google Sheets dan daftar pemeriksaan ditutup sementara.</p>
+                </div>
+                <div class="pt-1">
+                    <button type="button" onclick="unlockCurrentShift()" class="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-md transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        <span>Edit Checklist</span>
+                    </button>
+                </div>
+            </div>
 
             <!-- Checklist Accordion Container -->
             <div id="checklistContainer" class="space-y-3"></div>
@@ -399,12 +462,24 @@
 
     <script>
         // =========================================================================
-        // 0. KONFIGURASI URL GOOGLE APPS SCRIPT (UNTUK DEPLOY DI GITHUB PAGES)
+        // 0. KONFIGURASI URL GOOGLE APPS SCRIPT & FALLBACK LOGO
         // =========================================================================
+        const YUPI_LOGO_SVG_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 54">' +
+            '<rect x="1" y="1" width="154" height="52" rx="26" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>' +
+            '<path d="M16 12 C21 12 24 18 27 25 C30 18 33 12 38 12 C42 12 43 17 39 24 L33 34 L33 44 C33 47 22 47 22 44 L22 34 L15 24 C11 17 12 12 16 12 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>' +
+            '<path d="M48 21 C53 21 55 24 55 30 L55 37 C55 40 62 40 62 37 L62 24 C62 20 71 20 71 25 L71 39 C71 45 64 47 58 47 C51 47 46 44 46 37 L46 25 C46 22 47 21 48 21 Z" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>' +
+            '<path d="M81 20 L95 20 C104 20 109 24 109 30 C109 36 104 40 95 40 L90 40 L90 45 C90 47 81 47 81 45 Z M90 26 L90 34 L95 34 C98 34 100 32.5 100 30 C100 27.5 98 26 95 26 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>' +
+            '<circle cx="125" cy="15" r="5.5" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.2"/>' +
+            '<rect x="119" y="23" width="12" height="23" rx="6" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.2"/>' +
+            '</svg>'
+        );
+        window.YUPI_LOGO_SVG_DATA_URI = YUPI_LOGO_SVG_DATA_URI;
+
         // Tempelkan URL Web App Google Apps Script (.../exec) Anda di bawah ini
         // sebelum mengunggah file index.html ke GitHub Pages agar semua teknisi
         // otomatis terhubung ke Google Spreadsheet tanpa setting manual:
-        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwjKAbtdElfMj8N4Zy_AvMlSZ2MEHcSfVUemmJ0OMi9V77haXKZbipe21fjwp7gXVXSVg/exec';
+        const DEFAULT_GAS_URL = '';
 
         // =========================================================================
         // 1. MASTER SCHEMA CHECKLIST (REFERENSI SHEET: STARCHLESS)
@@ -899,9 +974,9 @@
 
         function createEmptyDayData() {
             return {
-                '1': { techName: '', spvName: '', items: {} },
-                '2': { techName: '', spvName: '', items: {} },
-                '3': { techName: '', spvName: '', items: {} }
+                '1': { techName: '', spvName: '', locked: false, items: {} },
+                '2': { techName: '', spvName: '', locked: false, items: {} },
+                '3': { techName: '', spvName: '', locked: false, items: {} }
             };
         }
 
@@ -915,9 +990,9 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     return {
-                        '1': { techName: parsed['1']?.techName || '', spvName: parsed['1']?.spvName || '', items: parsed['1']?.items || {} },
-                        '2': { techName: parsed['2']?.techName || '', spvName: parsed['2']?.spvName || '', items: parsed['2']?.items || {} },
-                        '3': { techName: parsed['3']?.techName || '', spvName: parsed['3']?.spvName || '', items: parsed['3']?.items || {} }
+                        '1': { techName: parsed['1']?.techName || '', spvName: parsed['1']?.spvName || '', locked: !!parsed['1']?.locked, items: parsed['1']?.items || {} },
+                        '2': { techName: parsed['2']?.techName || '', spvName: parsed['2']?.spvName || '', locked: !!parsed['2']?.locked, items: parsed['2']?.items || {} },
+                        '3': { techName: parsed['3']?.techName || '', spvName: parsed['3']?.spvName || '', locked: !!parsed['3']?.locked, items: parsed['3']?.items || {} }
                     };
                 }
             } catch (e) {
@@ -1032,6 +1107,9 @@
 
                 const result = await response.json();
                 if (result.status === 'success') {
+                    state.dayData[state.currentShift].locked = true;
+                    saveDayData();
+                    renderAll();
                     showToast('✅ Data berhasil disinkronkan ke Google Sheets!');
                 } else {
                     throw new Error(result.message || 'Gagal menyimpan');
@@ -1043,6 +1121,14 @@
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
             }
+        };
+
+        window.unlockCurrentShift = function() {
+            state.dayData[state.currentShift].locked = false;
+            saveDayData();
+            renderAll();
+            const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
+            showToast(`Mode edit Shift ${roman} dibuka`);
         };
 
         window.fetchFromGoogleSheets = async function(silent = false) {
@@ -1145,14 +1231,15 @@
 
         function updateShiftTabs() {
             const labels = { '1': 'Shift 1 (I)', '2': 'Shift 2 (II)', '3': 'Shift 3 (III)' };
-            document.getElementById('currentShiftTitle').textContent = labels[state.currentShift];
+            const titleEl = document.getElementById('currentShiftTitle');
+            if (titleEl) titleEl.textContent = labels[state.currentShift];
 
             ['1', '2', '3'].forEach(s => {
                 const tab = document.getElementById(`shiftTab-${s}`);
                 if (s === state.currentShift) {
-                    tab.className = 'shift-tab py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center bg-white text-blue-900 shadow';
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-blue-900 text-white shadow';
                 } else {
-                    tab.className = 'shift-tab py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex flex-col items-center justify-center text-blue-200 hover:bg-white/10';
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-white';
                 }
             });
         }
@@ -1182,7 +1269,7 @@
             const currPct = Math.round((currFilled / TOTAL_ITEMS) * 100);
 
             const shiftRoman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
-            document.getElementById('progressLabel').textContent = `Kelengkapan Shift ${shiftRoman}: ${currFilled} / ${TOTAL_ITEMS} Item`;
+            document.getElementById('progressLabel').textContent = `S${state.currentShift}: ${currFilled}/${TOTAL_ITEMS}`;
             document.getElementById('progressPercent').textContent = `${currPct}%`;
             document.getElementById('progressBar').style.width = `${currPct}%`;
 
@@ -1325,13 +1412,40 @@
         function renderAll() {
             document.getElementById('inspectionDate').value = state.date;
             const shiftObj = state.dayData[state.currentShift];
-            document.getElementById('techName').value = shiftObj.techName || '';
-            document.getElementById('spvName').value = shiftObj.spvName || '';
+            const isLocked = !!shiftObj.locked;
+
+            const techEl = document.getElementById('techName');
+            const spvEl = document.getElementById('spvName');
+            techEl.value = shiftObj.techName || '';
+            spvEl.value = shiftObj.spvName || '';
+            techEl.disabled = isLocked;
+            spvEl.disabled = isLocked;
+
+            const lockedCard = document.getElementById('shiftLockedCard');
+            const checklistContainer = document.getElementById('checklistContainer');
+            const searchBarSection = document.getElementById('searchInput')?.closest('section');
+
+            if (isLocked) {
+                const roman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
+                const filledCount = Object.values(shiftObj.items).filter(v => v && v.status).length;
+                document.getElementById('lockedShiftTitle').textContent = `Checklist Shift ${roman} Tersimpan`;
+                document.getElementById('lockedShiftSubtitle').textContent = `Teknisi: ${shiftObj.techName || '-'} • Terisi ${filledCount}/${TOTAL_ITEMS} item. Klik tombol di bawah untuk mengubah data.`;
+                lockedCard.classList.remove('hidden');
+                checklistContainer.classList.add('hidden');
+                if (searchBarSection) searchBarSection.classList.add('hidden');
+            } else {
+                lockedCard.classList.add('hidden');
+                checklistContainer.classList.remove('hidden');
+                if (searchBarSection) searchBarSection.classList.remove('hidden');
+            }
+
             updateSyncBadge();
             updateShiftTabs();
             updateFilterPills();
             updateStatsAndBadges();
-            renderChecklist();
+            if (!isLocked) {
+                renderChecklist();
+            }
         }
 
         // =========================================================================
@@ -1427,7 +1541,7 @@
             document.getElementById('confirmTitle').textContent = `Reset Data Shift ${roman}?`;
             document.getElementById('confirmMessage').textContent = `Seluruh checklist dan nama teknisi pada Shift ${roman} tanggal ${state.date} akan dikosongkan.`;
             document.getElementById('confirmActionBtn').onclick = function() {
-                state.dayData[state.currentShift] = { techName: '', spvName: '', items: {} };
+                state.dayData[state.currentShift] = { techName: '', spvName: '', locked: false, items: {} };
                 saveDayData();
                 closeConfirmDialog();
                 closeRecapModal();
@@ -1559,22 +1673,61 @@
                     <table class="print-header-table">
                         <tr>
                             <td style="width: 115px; text-align: center; padding: 6px;">
-                                <svg width="96" height="46" viewBox="0 0 180 86" xmlns="http://www.w3.org/2000/svg">
+                                <svg width="92" height="50" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;" aria-label="Logo Yupi">
                                     <defs>
-                                        <linearGradient id="yupiBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                                            <stop offset="0%" stop-color="#e11d48"/>
-                                            <stop offset="100%" stop-color="#be123c"/>
-                                        </linearGradient>
+                                        <radialGradient id="printYupiRed" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#ff6b5b"/>
+                                            <stop offset="45%" stop-color="#e11d1d"/>
+                                            <stop offset="100%" stop-color="#991b1b"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiYellow" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#fef08a"/>
+                                            <stop offset="50%" stop-color="#facc15"/>
+                                            <stop offset="100%" stop-color="#ca8a04"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiGreen" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#4ade80"/>
+                                            <stop offset="50%" stop-color="#16a34a"/>
+                                            <stop offset="100%" stop-color="#14532d"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiBlue" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#7dd3fc"/>
+                                            <stop offset="50%" stop-color="#0284c7"/>
+                                            <stop offset="100%" stop-color="#0369a1"/>
+                                        </radialGradient>
                                     </defs>
-                                    <rect x="4" y="4" width="172" height="78" rx="39" fill="url(#yupiBg)" stroke="#facc15" stroke-width="5"/>
-                                    <text x="90" y="54" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="42" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5" paint-order="stroke" letter-spacing="1">Yupi</text>
-                                    <circle cx="143" cy="24" r="5" fill="#facc15"/>
+                                    <g stroke="#cbd5e1" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <g stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="url(#printYupiRed)"/>
+                                    <ellipse cx="26" cy="30" rx="3.2" ry="6" transform="rotate(-22 26 30)" fill="#ffffff" opacity="0.65"/>
+                                    <ellipse cx="56" cy="29" rx="3" ry="5.5" transform="rotate(22 56 29)" fill="#ffffff" opacity="0.6"/>
+                                    <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="url(#printYupiYellow)"/>
+                                    <ellipse cx="73" cy="51" rx="2.5" ry="6" fill="#ffffff" opacity="0.7"/>
+                                    <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="url(#printYupiGreen)"/>
+                                    <circle cx="137" cy="62" r="7.5" fill="#ffffff"/>
+                                    <ellipse cx="121" cy="50" rx="2.5" ry="6.5" fill="#ffffff" opacity="0.6"/>
+                                    <ellipse cx="177" cy="27" rx="10" ry="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="174" cy="24" rx="3.5" ry="2.2" transform="rotate(-20 174 24)" fill="#ffffff" opacity="0.75"/>
+                                    <rect x="168" y="42" width="18" height="45" rx="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="173" cy="52" rx="2.5" ry="7" fill="#ffffff" opacity="0.65"/>
                                 </svg>
                                 <div style="font-size: 6.5pt; font-weight: 700; color: #1e293b; margin-top: 1px;">PT. YIJG Tbk.</div>
                             </td>
                             <td style="text-align: left; padding: 6px 10px;">
                                 <div style="font-size: 11pt; font-weight: 800; letter-spacing: 0.3px;">PT. YUPI INDO JELLY GUM Tbk.</div>
-                                <div style="font-size: 9pt; font-weight: 700; margin-top: 1px;">DEPT. TEKNIK</div>
+                                <div style="font-size: 9pt; font-weight: 700; margin-top: 1px;">Teknik Proses</div>
                                 <div style="font-size: 9.5pt; font-weight: 800; margin-top: 4px; text-transform: uppercase;">
                                     LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS
                                 </div>
