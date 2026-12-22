@@ -262,14 +262,20 @@
             <!-- Search & Section Filter Bar -->
             <section class="sticky top-[68px] z-20 bg-slate-100/95 backdrop-blur-md py-1.5 -mx-3 px-3 border-b border-slate-200/80 space-y-1.5">
             <!-- Search & Section Filter Bar -->
-            <section class="sticky top-[62px] z-20 bg-slate-100/95 backdrop-blur-md py-1.5 -mx-3 px-3 border-b border-slate-200/80 space-y-1.5">
-                <div class="relative">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                    </svg>
-                    <input type="text" id="searchInput" oninput="renderChecklist()" placeholder="Cari mesin, item, PV/SV, chiller, RO, motor..." class="w-full pl-9 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            <section id="searchFilterSection" class="sticky top-[62px] z-20 bg-slate-100/95 backdrop-blur-md py-1.5 -mx-3 px-3 border-b border-slate-200/80 space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                    <div class="relative flex-1 min-w-0">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="searchInput" oninput="handleSearchInput()" onkeyup="handleSearchInput()" placeholder="Cari mesin, item, PV/SV, chiller, RO..." class="w-full pl-9 pr-8 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    <button type="button" onclick="checkAllVisible()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1" title="Tandai semua item kosong sebagai Normal (√)">
+                        <span>√</span>
+                        <span>Semua Bagian</span>
                     </button>
                 </div>
 
@@ -1204,9 +1210,57 @@
             renderChecklist();
         };
 
-        window.clearSearch = function() {
-            document.getElementById('searchInput').value = '';
+        window.handleSearchInput = function() {
+            const q = (document.getElementById('searchInput')?.value || '').trim();
+            if (q && state.sectionFilter === 'ISSUES') {
+                state.sectionFilter = 'ALL';
+                updateFilterPills();
+            }
             renderChecklist();
+        };
+
+        window.clearSearch = function() {
+            const input = document.getElementById('searchInput');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            renderChecklist();
+        };
+
+        window.checkAllVisible = function() {
+            const shiftItems = state.dayData[state.currentShift].items;
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            let updatedCount = 0;
+
+            CHECKLIST_SCHEMA.forEach(sub => {
+                if (state.sectionFilter !== 'ALL' && state.sectionFilter !== 'ISSUES' && sub.section !== state.sectionFilter) {
+                    return;
+                }
+                sub.items.forEach(item => {
+                    const entry = shiftItems[item.id] || { status: '', note: '' };
+                    if (state.sectionFilter === 'ISSUES' && (!entry.status || entry.status === '√')) {
+                        return;
+                    }
+                    if (query) {
+                        const hay = `${sub.sectionTitle} ${sub.subTitle} ${item.name} ${entry.note || ''}`.toLowerCase();
+                        if (!hay.includes(query)) return;
+                    }
+                    if (!entry.status) {
+                        shiftItems[item.id] = { status: '√', note: entry.note || '' };
+                        updatedCount++;
+                    }
+                });
+            });
+
+            if (updatedCount > 0) {
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                showToast(`✓ ${updatedCount} item kosong ditandai Normal (√)`);
+            } else {
+                showToast('Semua item pada tampilan ini sudah terisi');
+            }
         };
 
         window.toggleSubAccordion = function(subKey) {
@@ -1439,7 +1493,7 @@
 
             const lockedCard = document.getElementById('shiftLockedCard');
             const checklistContainer = document.getElementById('checklistContainer');
-            const searchBarSection = document.getElementById('searchInput')?.closest('section');
+            const searchBarSection = document.getElementById('searchFilterSection');
 
             if (isLocked) {
                 const roman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
