@@ -30,9 +30,14 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 10mm 10mm 12mm 10mm;
+                margin: 8mm 8mm 10mm 8mm;
+            }
+            *, *::before, *::after {
+                box-sizing: border-box !important;
             }
             html, body {
+                width: 100% !important;
+                max-width: 100% !important;
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 padding: 0 !important;
@@ -46,19 +51,24 @@
             }
             #printDocument {
                 display: block !important;
-                width: 100%;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding-right: 1px;
             }
             .print-table {
-                width: 100%;
+                width: 100% !important;
+                table-layout: fixed;
                 border-collapse: collapse;
-                font-size: 8.5pt;
+                font-size: 8pt;
             }
             .print-table th,
             .print-table td {
                 border: 1px solid #000000 !important;
-                padding: 3px 5px;
+                padding: 3px 4px;
                 vertical-align: middle;
                 line-height: 1.25;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
             }
             .print-table thead {
                 display: table-header-group;
@@ -68,28 +78,34 @@
                 break-inside: avoid;
             }
             .print-header-table {
-                width: 100%;
+                width: 100% !important;
+                table-layout: fixed;
                 border-collapse: collapse;
                 margin-bottom: 6px;
             }
             .print-header-table td {
                 border: 1px solid #000000 !important;
-                padding: 5px 8px;
+                padding: 4px 6px;
                 vertical-align: middle;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
             }
             .print-sign-table {
-                width: 100%;
+                width: 100% !important;
+                table-layout: fixed;
                 border-collapse: collapse;
                 margin-top: 8px;
-                font-size: 8.5pt;
+                font-size: 8pt;
                 page-break-inside: avoid;
                 break-inside: avoid;
             }
             .print-sign-table th,
             .print-sign-table td {
                 border: 1px solid #000000 !important;
-                padding: 4px 6px;
+                padding: 4px 5px;
                 text-align: center;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
             }
         }
     </style>
@@ -479,7 +495,7 @@
         // Tempelkan URL Web App Google Apps Script (.../exec) Anda di bawah ini
         // sebelum mengunggah file index.html ke GitHub Pages agar semua teknisi
         // otomatis terhubung ke Google Spreadsheet tanpa setting manual:
-        const DEFAULT_GAS_URL = '';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwjKAbtdElfMj8N4Zy_AvMlSZ2MEHcSfVUemmJ0OMi9V77haXKZbipe21fjwp7gXVXSVg/exec';
 
         // =========================================================================
         // 1. MASTER SCHEMA CHECKLIST (REFERENSI SHEET: STARCHLESS)
@@ -1657,12 +1673,12 @@
 
                         tableRowsHtml += `
                             <tr>
-                                <td style="text-align: center; width: 26px;">${idx + 1}</td>
+                                <td style="text-align: center;">${idx + 1}</td>
                                 <td style="font-weight: ${item.isParameter ? '600' : '400'};">${escapeHtml(item.name)}</td>
-                                <td style="text-align: center; font-weight: 700; width: 46px;">${escapeHtml(d1.status || '')}</td>
-                                <td style="text-align: center; font-weight: 700; width: 46px;">${escapeHtml(d2.status || '')}</td>
-                                <td style="text-align: center; font-weight: 700; width: 46px;">${escapeHtml(d3.status || '')}</td>
-                                <td style="font-size: 8pt; width: 32%;">${combinedNotes}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d1.status || '')}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d2.status || '')}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d3.status || '')}</td>
+                                <td style="font-size: 7.5pt;">${combinedNotes}</td>
                             </tr>
                         `;
                     });
@@ -1671,9 +1687,14 @@
                 printEl.innerHTML = `
                     <!-- Kop Surat & Header Form -->
                     <table class="print-header-table">
+                        <colgroup>
+                            <col style="width: 15%;">
+                            <col style="width: 55%;">
+                            <col style="width: 30%;">
+                        </colgroup>
                         <tr>
-                            <td style="width: 115px; text-align: center; padding: 6px;">
-                                <svg width="92" height="50" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;" aria-label="Logo Yupi">
+                            <td style="text-align: center; padding: 5px;">
+                                <svg width="84" height="46" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;" aria-label="Logo Yupi">
                                     <defs>
                                         <radialGradient id="printYupiRed" cx="35%" cy="30%" r="70%">
                                             <stop offset="0%" stop-color="#ff6b5b"/>
@@ -1723,29 +1744,29 @@
                                     <rect x="168" y="42" width="18" height="45" rx="9" fill="url(#printYupiBlue)"/>
                                     <ellipse cx="173" cy="52" rx="2.5" ry="7" fill="#ffffff" opacity="0.65"/>
                                 </svg>
-                                <div style="font-size: 6.5pt; font-weight: 700; color: #1e293b; margin-top: 1px;">PT. YIJG Tbk.</div>
+                                <div style="font-size: 6pt; font-weight: 700; color: #1e293b; margin-top: 1px;">PT. YIJG Tbk.</div>
                             </td>
-                            <td style="text-align: left; padding: 6px 10px;">
-                                <div style="font-size: 11pt; font-weight: 800; letter-spacing: 0.3px;">PT. YUPI INDO JELLY GUM Tbk.</div>
-                                <div style="font-size: 9pt; font-weight: 700; margin-top: 1px;">Teknik Proses</div>
-                                <div style="font-size: 9.5pt; font-weight: 800; margin-top: 4px; text-transform: uppercase;">
+                            <td style="text-align: left; padding: 5px 8px;">
+                                <div style="font-size: 10.5pt; font-weight: 800; letter-spacing: 0.2px;">PT. YUPI INDO JELLY GUM Tbk.</div>
+                                <div style="font-size: 8.5pt; font-weight: 700; margin-top: 1px;">Teknik Proses</div>
+                                <div style="font-size: 9pt; font-weight: 800; margin-top: 3px; text-transform: uppercase;">
                                     LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS
                                 </div>
                             </td>
-                            <td style="width: 195px; padding: 0; vertical-align: top;">
-                                <table style="width: 100%; border-collapse: collapse; font-size: 8pt;">
+                            <td style="padding: 0; vertical-align: top;">
+                                <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7.5pt;">
                                     <tr>
-                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 6px; font-weight: 700;">
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 5px; font-weight: 700;">
                                             FORM NO : F 12/YIJG-T-01
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 6px; font-weight: 600;">
-                                            NO : ....................................
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 5px; font-weight: 600;">
+                                            NO : ..............................
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none !important; padding: 4px 6px; font-weight: 700;">
+                                        <td style="border: none !important; padding: 4px 5px; font-weight: 700;">
                                             Hari / Tgl : ${escapeHtml(formattedDayDate)}
                                         </td>
                                     </tr>
@@ -1756,17 +1777,25 @@
 
                     <!-- Tabel Utama Checklist -->
                     <table class="print-table">
+                        <colgroup>
+                            <col style="width: 5%;">
+                            <col style="width: 45%;">
+                            <col style="width: 6%;">
+                            <col style="width: 6%;">
+                            <col style="width: 6%;">
+                            <col style="width: 32%;">
+                        </colgroup>
                         <thead>
                             <tr style="background-color: #e2e8f0;">
-                                <th rowspan="2" style="width: 26px; text-align: center;">NO</th>
+                                <th rowspan="2" style="text-align: center;">NO</th>
                                 <th rowspan="2" style="text-align: center;">BAGIAN MESIN / ITEM YANG DIPERIKSA</th>
                                 <th colspan="3" style="text-align: center;">SHIFT</th>
-                                <th rowspan="2" style="width: 32%; text-align: center;">KETERANGAN / PARAMETER</th>
+                                <th rowspan="2" style="text-align: center;">KETERANGAN / PARAMETER</th>
                             </tr>
                             <tr style="background-color: #e2e8f0;">
-                                <th style="width: 46px; text-align: center;">I</th>
-                                <th style="width: 46px; text-align: center;">II</th>
-                                <th style="width: 46px; text-align: center;">III</th>
+                                <th style="text-align: center;">I</th>
+                                <th style="text-align: center;">II</th>
+                                <th style="text-align: center;">III</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1796,29 +1825,37 @@
 
                     <!-- Tabel Tanda Tangan Teknisi & SPV -->
                     <table class="print-sign-table">
+                        <colgroup>
+                            <col style="width: 16.66%;">
+                            <col style="width: 16.66%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
+                        </colgroup>
                         <thead>
                             <tr style="background-color: #e2e8f0;">
-                                <th colspan="2" style="width: 33.3%;">SHIFT I</th>
-                                <th colspan="2" style="width: 33.3%;">SHIFT II</th>
-                                <th colspan="2" style="width: 33.4%;">SHIFT III</th>
+                                <th colspan="2">SHIFT I</th>
+                                <th colspan="2">SHIFT II</th>
+                                <th colspan="2">SHIFT III</th>
                             </tr>
                             <tr style="background-color: #f8fafc;">
-                                <th style="width: 16.65%;">Dibuat Oleh (Teknisi)</th>
-                                <th style="width: 16.65%;">Diperiksa Oleh (SPV)</th>
-                                <th style="width: 16.65%;">Dibuat Oleh (Teknisi)</th>
-                                <th style="width: 16.65%;">Diperiksa Oleh (SPV)</th>
-                                <th style="width: 16.7%;">Dibuat Oleh (Teknisi)</th>
-                                <th style="width: 16.7%;">Diperiksa Oleh (SPV)</th>
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td style="height: 44px;"></td>
-                                <td style="height: 44px;"></td>
-                                <td style="height: 44px;"></td>
-                                <td style="height: 44px;"></td>
-                                <td style="height: 44px;"></td>
-                                <td style="height: 44px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
                             </tr>
                             <tr style="font-weight: 700;">
                                 <td>( ${escapeHtml(state.dayData['1'].techName || '....................')} )</td>
