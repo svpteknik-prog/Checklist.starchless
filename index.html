@@ -235,7 +235,7 @@
                     <div class="flex items-center gap-2">
                         <label for="techName" class="text-[11px] font-bold text-slate-600 shrink-0 w-16">Teknisi <span class="text-rose-500">*</span></label>
                         <select id="techName" onchange="handlePersonnelChange()" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="">-- Pilih Teknisi (<span id="currentShiftTitle">S1</span>) --</option>
+                            <option value="" disabled selected hidden>-- Pilih Teknisi (S1) --</option>
                             <option value="Fajar Muslim">1. Fajar Muslim</option>
                             <option value="Tri Supriyono">2. Tri Supriyono</option>
                             <option value="Anen Satya">3. Anen Satya</option>
@@ -243,9 +243,9 @@
                         </select>
                     </div>
                     <div class="flex items-center gap-2">
-                        <label for="spvName" class="text-[11px] font-bold text-slate-600 shrink-0 w-16">SPV</label>
+                        <label for="spvName" class="text-[11px] font-bold text-slate-600 shrink-0 w-16">SPV <span class="text-rose-500">*</span></label>
                         <select id="spvName" onchange="handlePersonnelChange()" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="">-- Pilih Supervisor --</option>
+                            <option value="" disabled selected hidden>-- Pilih Supervisor --</option>
                             <option value="Kelik Harjono">1. Kelik Harjono</option>
                             <option value="Reza Aditya">2. Reza Aditya</option>
                             <option value="Nedi Junaedi">3. Nedi Junaedi</option>
@@ -1076,6 +1076,37 @@
         };
 
         window.syncToGoogleSheets = async function() {
+            const activeShiftObj = state.dayData[state.currentShift];
+            const techEl = document.getElementById('techName');
+            const spvEl = document.getElementById('spvName');
+            const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
+
+            // Reset highlight peringatan sebelumnya
+            techEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            spvEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+
+            // Validasi wajib pilih Teknisi dan Supervisor pada Shift aktif
+            if (!activeShiftObj.techName || !activeShiftObj.spvName) {
+                if (!activeShiftObj.techName) {
+                    techEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+                }
+                if (!activeShiftObj.spvName) {
+                    spvEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+                }
+
+                if (!activeShiftObj.techName && !activeShiftObj.spvName) {
+                    showToast(`⚠️ Nama Teknisi dan Supervisor Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    techEl.focus();
+                } else if (!activeShiftObj.techName) {
+                    showToast(`⚠️ Nama Teknisi Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    techEl.focus();
+                } else {
+                    showToast(`⚠️ Nama Supervisor Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    spvEl.focus();
+                }
+                return;
+            }
+
             saveDayData();
             if (!state.gasUrl || !state.gasUrl.startsWith('http')) {
                 openSyncModal();
@@ -1198,9 +1229,18 @@
         };
 
         window.handlePersonnelChange = function() {
+            const techEl = document.getElementById('techName');
+            const spvEl = document.getElementById('spvName');
             const shiftObj = state.dayData[state.currentShift];
-            shiftObj.techName = document.getElementById('techName').value;
-            shiftObj.spvName = document.getElementById('spvName').value;
+            shiftObj.techName = techEl.value;
+            shiftObj.spvName = spvEl.value;
+
+            if (shiftObj.techName) {
+                techEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            }
+            if (shiftObj.spvName) {
+                spvEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            }
             saveDayData();
         };
 
@@ -1358,9 +1398,9 @@
         };
 
         function updateShiftTabs() {
-            const labels = { '1': 'Shift 1 (I)', '2': 'Shift 2 (II)', '3': 'Shift 3 (III)' };
-            const titleEl = document.getElementById('currentShiftTitle');
-            if (titleEl) titleEl.textContent = labels[state.currentShift];
+            const labels = { '1': 'S1', '2': 'S2', '3': 'S3' };
+            const techPlaceholder = document.querySelector('#techName option[value=""]');
+            if (techPlaceholder) techPlaceholder.textContent = `-- Pilih Teknisi (${labels[state.currentShift]}) --`;
 
             ['1', '2', '3'].forEach(s => {
                 const tab = document.getElementById(`shiftTab-${s}`);
