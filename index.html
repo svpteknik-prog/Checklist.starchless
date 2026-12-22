@@ -3,11 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#1e3a8a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Starchless YIJG">
-    <link rel="manifest" href="./manifest.json">
     <title>Checklist Harian Moulding & Kitchen Starchless - PT. YIJG</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -188,9 +183,6 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button id="btnInstallApp" onclick="promptInstallApp()" title="Install Aplikasi ke HP" class="hidden bg-sky-400 hover:bg-sky-300 text-slate-950 text-[11px] font-extrabold px-2 py-1.5 rounded-lg shadow transition">
-                            + Install
-                        </button>
                         <button onclick="openSyncModal()" title="Pengaturan Google Sheets" class="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-white/20 transition">
                             Sheets
                         </button>
@@ -492,449 +484,514 @@
 
     <script>
         // =========================================================================
-        // 0. KONFIGURASI WEB APP GOOGLE APPS SCRIPT (TEMPEL URL ANDA DI SINI)
+        // 0. KONFIGURASI URL GOOGLE APPS SCRIPT & FALLBACK LOGO
         // =========================================================================
+        const YUPI_LOGO_SVG_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 54">' +
+            '<rect x="1" y="1" width="154" height="52" rx="26" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>' +
+            '<path d="M16 12 C21 12 24 18 27 25 C30 18 33 12 38 12 C42 12 43 17 39 24 L33 34 L33 44 C33 47 22 47 22 44 L22 34 L15 24 C11 17 12 12 16 12 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>' +
+            '<path d="M48 21 C53 21 55 24 55 30 L55 37 C55 40 62 40 62 37 L62 24 C62 20 71 20 71 25 L71 39 C71 45 64 47 58 47 C51 47 46 44 46 37 L46 25 C46 22 47 21 48 21 Z" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>' +
+            '<path d="M81 20 L95 20 C104 20 109 24 109 30 C109 36 104 40 95 40 L90 40 L90 45 C90 47 81 47 81 45 Z M90 26 L90 34 L95 34 C98 34 100 32.5 100 30 C100 27.5 98 26 95 26 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>' +
+            '<circle cx="125" cy="15" r="5.5" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.2"/>' +
+            '<rect x="119" y="23" width="12" height="23" rx="6" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.2"/>' +
+            '</svg>'
+        );
+        window.YUPI_LOGO_SVG_DATA_URI = YUPI_LOGO_SVG_DATA_URI;
+
+        // Tempelkan URL Web App Google Apps Script (.../exec) Anda di bawah ini
+        // sebelum mengunggah file index.html ke GitHub Pages agar semua teknisi
+        // otomatis terhubung ke Google Spreadsheet tanpa setting manual:
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwjKAbtdElfMj8N4Zy_AvMlSZ2MEHcSfVUemmJ0OMi9V77haXKZbipe21fjwp7gXVXSVg/exec';
 
         // =========================================================================
-        // 1. MASTER DATA CHECKLIST (REFERENSI SHEET 'STARCHLESS' FORM F 12/YIJG-T-01)
+        // 1. MASTER SCHEMA CHECKLIST (REFERENSI SHEET: STARCHLESS)
         // =========================================================================
-        const STARCHLESS_SCHEMA = [
+        const STATUS_CODES = [
+            { code: '√', label: '√ - Normal', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+            { code: 'L', label: 'L - Lubrikasi', badgeClass: 'bg-sky-100 text-sky-800 border-sky-300' },
+            { code: 'P', label: 'P - Pengencangan', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+            { code: 'C', label: 'C - Cleaning', badgeClass: 'bg-teal-100 text-teal-800 border-teal-300' },
+            { code: 'X', label: 'X - L + P + C', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300' },
+            { code: 'W', label: 'W - Warning', badgeClass: 'bg-amber-100 text-amber-900 border-amber-400' },
+            { code: 'HT', label: 'HT - High Torque', badgeClass: 'bg-orange-100 text-orange-800 border-orange-300' },
+            { code: 'R', label: 'R - Refill', badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+            { code: 'S', label: 'S - Setting', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' },
+            { code: 'CH', label: 'CH - Change', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
+            { code: 'SR', label: 'SR - Service', badgeClass: 'bg-red-100 text-red-900 border-red-400' }
+        ];
+
+        const CHECKLIST_SCHEMA = [
+            // BAGIAN A: MOULDING
             {
-                sectionCode: 'A',
+                section: 'A',
                 sectionTitle: 'A. MOULDING',
-                subsections: [
-                    {
-                        subNo: '1',
-                        subTitle: 'SUB : OIL JET SPRAYER',
-                        items: [
-                            { id: 'A-1-1', no: '1', name: 'PNEUMATIC + CONTROL' },
-                            { id: 'A-1-2', no: '2', name: 'SPRAYER GUN' },
-                            { id: 'A-1-3', no: '3', name: 'EXHAUST FAN' },
-                            { id: 'A-1-4', no: '4', name: 'BUFFER TANK' },
-                            { id: 'A-1-5', no: '5', name: 'MAGNETIC RODLES SYLINDER' },
-                            { id: 'A-1-6', no: '6', name: 'Oil move START/END', hint: 'Isi jam / status Start-End' },
-                            { id: 'A-1-7', no: '7', name: 'Oil jet START / END', hint: 'Isi jam / status Start-End' }
-                        ]
-                    },
-                    {
-                        subNo: '2',
-                        subTitle: 'SUB : MOULDING',
-                        items: [
-                            { id: 'A-2-1', no: '1', name: 'METAL MOULD' },
-                            { id: 'A-2-2', no: '2', name: 'CHAIN CONVEYOR MOULD' },
-                            { id: 'A-2-3', no: '3', name: 'MOTOR + GEARBOK' },
-                            { id: 'A-2-4', no: '4', name: 'BEARING + SPROKET + RELL' },
-                            { id: 'A-2-5', no: '5', name: 'AIR SHOOTER + PNEUMATIC' },
-                            { id: 'A-2-6', no: '6', name: 'SPEED', hint: 'Isi nilai Speed (rpm/tray)' },
-                            { id: 'A-2-7', no: '7', name: 'Mould Out START / END', hint: 'Isi jam / status Start-End' }
-                        ]
-                    },
-                    {
-                        subNo: '3',
-                        subTitle: 'SUB : DEPOSITOR',
-                        items: [
-                            { id: 'A-3-1', no: '1', name: 'MOTOR + GEARBOK' },
-                            { id: 'A-3-2', no: '2', name: 'PUMP + VALVE + CYLINDER' },
-                            { id: 'A-3-3', no: '3', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'A-3-4', no: '4', name: 'PISTONS' },
-                            { id: 'A-3-5', no: '5', name: 'PNEUMATIC + CONTROL' },
-                            { id: 'A-3-6', no: '6', name: 'HOPPER + HEATER JACKETING' },
-                            { id: 'A-3-7', no: '7', name: 'SENSOR LEVEL' },
-                            { id: 'A-3-8', no: '8', name: 'SENSOR TEMPERATURE' },
-                            { id: 'A-3-9', no: '9', name: 'TABLE LIFTER' },
-                            { id: 'A-3-10', no: '10', name: 'Depositor 1 Heating A PV/SV', hint: 'Isi PV / SV (°C)' },
-                            { id: 'A-3-11', no: '11', name: 'Depositor 1 Heating B PV/SV', hint: 'Isi PV / SV (°C)' },
-                            { id: 'A-3-12', no: '12', name: 'Depositor 2 Heating A PV/SV', hint: 'Isi PV / SV (°C)' },
-                            { id: 'A-3-13', no: '13', name: 'Depositor 2 Heating B PV/SV', hint: 'Isi PV / SV (°C)' },
-                            { id: 'A-3-14', no: '14', name: 'Depositor 3 Heating A PV/SV', hint: 'Isi PV / SV (°C)' },
-                            { id: 'A-3-15', no: '15', name: 'Depositor 3 Heating B SV/PV', hint: 'Isi SV / PV (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '4',
-                        subTitle: 'SUB : COOLING TUNNEL',
-                        items: [
-                            { id: 'A-4-1', no: '1', name: 'COOLLER A' },
-                            { id: 'A-4-2', no: '2', name: 'EVAFORATOR' },
-                            { id: 'A-4-3', no: '3', name: 'SENSOR + CONTROL' },
-                            { id: 'A-4-4', no: '4', name: 'Chiller A PV/SV/DEV', hint: 'Isi PV / SV / DEV' },
-                            { id: 'A-4-5', no: '5', name: 'Chiller B PV/SV/DEV', hint: 'Isi PV / SV / DEV' },
-                            { id: 'A-4-6', no: '6', name: 'Chiller C PV/SV/DEV', hint: 'Isi PV / SV / DEV' },
-                            { id: 'A-4-7', no: '7', name: 'Chiller D PV/SV/DEV', hint: 'Isi PV / SV / DEV' }
-                        ]
-                    },
-                    {
-                        subNo: '5',
-                        subTitle: 'SUB : COATING',
-                        items: [
-                            { id: 'A-5-1', no: '1', name: 'CONVEYOR' },
-                            { id: 'A-5-2', no: '2', name: 'MOTOR & GEARBOK' },
-                            { id: 'A-5-3', no: '3', name: 'ROLLER + BEARING + CHAIN' },
-                            { id: 'A-5-4', no: '4', name: 'DRUM COATING' }
-                        ]
-                    },
-                    {
-                        subNo: '6',
-                        subTitle: 'SUB : DRAYING ROOM',
-                        items: [
-                            { id: 'A-6-1', no: '1', name: 'SUHU', hint: 'Isi Suhu (°C)' },
-                            { id: 'A-6-2', no: '2', name: 'RH', hint: 'Isi RH (%)' },
-                            { id: 'A-6-3', no: '3', name: 'PRESSURE ROOM', hint: 'Isi Pressure (Pa/bar)' },
-                            { id: 'A-6-4', no: '4', name: 'DOORS' }
-                        ]
-                    },
-                    {
-                        subNo: '7',
-                        subTitle: 'SUB : LIFT',
-                        items: [
-                            { id: 'A-7-1', no: '1', name: 'WIRE ROOP' },
-                            { id: 'A-7-2', no: '2', name: 'MOTOR + CONTROL' },
-                            { id: 'A-7-3', no: '3', name: 'PULLY' },
-                            { id: 'A-7-4', no: '4', name: 'LUBRICAN' },
-                            { id: 'A-7-5', no: '5', name: 'RELL' }
-                        ]
-                    },
-                    {
-                        subNo: '8',
-                        subTitle: 'SUB : BUILDING',
-                        items: [
-                            { id: 'A-8-1', no: '1', name: 'PLAFON' },
-                            { id: 'A-8-2', no: '2', name: 'DRAINASE' },
-                            { id: 'A-8-3', no: '3', name: 'LIGHTING' },
-                            { id: 'A-8-4', no: '4', name: 'DOORS' },
-                            { id: 'A-8-5', no: '5', name: 'WALL + FLOOR' }
-                        ]
-                    }
+                subNo: '1',
+                subTitle: 'SUB : OIL JET SPRAYER',
+                items: [
+                    { id: 'A1_1', name: 'PNEUMATIC + CONTROL' },
+                    { id: 'A1_2', name: 'SPRAYER GUN' },
+                    { id: 'A1_3', name: 'EXHAUST FAN' },
+                    { id: 'A1_4', name: 'BUFFER TANK' },
+                    { id: 'A1_5', name: 'MAGNETIC RODLES SYLINDER' },
+                    { id: 'A1_6', name: 'Oil move START/END', isParameter: true, placeholder: 'Isi nilai Start / End...' },
+                    { id: 'A1_7', name: 'Oil jet START / END', isParameter: true, placeholder: 'Isi nilai Start / End...' }
                 ]
             },
             {
-                sectionCode: 'B',
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '2',
+                subTitle: 'SUB : MOULDING',
+                items: [
+                    { id: 'A2_1', name: 'METAL MOULD' },
+                    { id: 'A2_2', name: 'CHAIN CONVEYOR MOULD' },
+                    { id: 'A2_3', name: 'MOTOR + GEARBOK' },
+                    { id: 'A2_4', name: 'BEARING + SPROKET + RELL' },
+                    { id: 'A2_5', name: 'AIR SHOOTER + PNEUMATIC' },
+                    { id: 'A2_6', name: 'SPEED', isParameter: true, placeholder: 'Isi speed (rpm/mould)...' },
+                    { id: 'A2_7', name: 'Mould Out START / END', isParameter: true, placeholder: 'Isi nilai Start / End...' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '3',
+                subTitle: 'SUB : DEPOSITOR',
+                items: [
+                    { id: 'A3_1', name: 'MOTOR + GEARBOK' },
+                    { id: 'A3_2', name: 'PUMP + VALVE + CYLINDER' },
+                    { id: 'A3_3', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'A3_4', name: 'PISTONS' },
+                    { id: 'A3_5', name: 'PNEUMATIC + CONTROL' },
+                    { id: 'A3_6', name: 'HOPPER + HEATER JACKETING' },
+                    { id: 'A3_7', name: 'SENSOR LEVEL' },
+                    { id: 'A3_8', name: 'SENSOR TEMPERATURE' },
+                    { id: 'A3_9', name: 'TABLE LIFTER' },
+                    { id: 'A3_10', name: 'Depositor 1 Heating A PV/SV', isParameter: true, placeholder: 'PV / SV (°C)...' },
+                    { id: 'A3_11', name: 'Depositor 1 Heating B PV/SV', isParameter: true, placeholder: 'PV / SV (°C)...' },
+                    { id: 'A3_12', name: 'Depositor 2 Heating A PV/SV', isParameter: true, placeholder: 'PV / SV (°C)...' },
+                    { id: 'A3_13', name: 'Depositor 2 Heating B PV/SV', isParameter: true, placeholder: 'PV / SV (°C)...' },
+                    { id: 'A3_14', name: 'Depositor 3 Heating A PV/SV', isParameter: true, placeholder: 'PV / SV (°C)...' },
+                    { id: 'A3_15', name: 'Depositor 3 Heating B SV/PV', isParameter: true, placeholder: 'SV / PV (°C)...' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '4',
+                subTitle: 'SUB : COOLING TUNNEL',
+                items: [
+                    { id: 'A4_1', name: 'COOLLER A' },
+                    { id: 'A4_2', name: 'EVAFORATOR' },
+                    { id: 'A4_3', name: 'SENSOR + CONTROL' },
+                    { id: 'A4_4', name: 'Chiller A PV/SV/DEV', isParameter: true, placeholder: 'PV / SV / DEV...' },
+                    { id: 'A4_5', name: 'Chiller B PV/SV/DEV', isParameter: true, placeholder: 'PV / SV / DEV...' },
+                    { id: 'A4_6', name: 'Chiller C PV/SV/DEV', isParameter: true, placeholder: 'PV / SV / DEV...' },
+                    { id: 'A4_7', name: 'Chiller D PV/SV/DEV', isParameter: true, placeholder: 'PV / SV / DEV...' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '5',
+                subTitle: 'SUB : COATING',
+                items: [
+                    { id: 'A5_1', name: 'CONVEYOR' },
+                    { id: 'A5_2', name: 'MOTOR & GEARBOK' },
+                    { id: 'A5_3', name: 'ROLLER + BEARING + CHAIN' },
+                    { id: 'A5_4', name: 'DRUM COATING' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '6',
+                subTitle: 'SUB : DRAYING ROOM',
+                items: [
+                    { id: 'A6_1', name: 'SUHU', isParameter: true, placeholder: 'Nilai Suhu (°C)...' },
+                    { id: 'A6_2', name: 'RH', isParameter: true, placeholder: 'Nilai RH (%)...' },
+                    { id: 'A6_3', name: 'PRESSURE ROOM', isParameter: true, placeholder: 'Nilai Pressure...' },
+                    { id: 'A6_4', name: 'DOORS' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '7',
+                subTitle: 'SUB : LIFT',
+                items: [
+                    { id: 'A7_1', name: 'WIRE ROOP' },
+                    { id: 'A7_2', name: 'MOTOR + CONTROL' },
+                    { id: 'A7_3', name: 'PULLY' },
+                    { id: 'A7_4', name: 'LUBRICAN' },
+                    { id: 'A7_5', name: 'RELL' }
+                ]
+            },
+            {
+                section: 'A',
+                sectionTitle: 'A. MOULDING',
+                subNo: '8',
+                subTitle: 'SUB : BUILDING',
+                items: [
+                    { id: 'A8_1', name: 'PLAFON' },
+                    { id: 'A8_2', name: 'DRAINASE' },
+                    { id: 'A8_3', name: 'LIGHTING' },
+                    { id: 'A8_4', name: 'DOORS' },
+                    { id: 'A8_5', name: 'WALL + FLOOR' }
+                ]
+            },
+            // BAGIAN B: KITCHEN STARCHLESS
+            {
+                section: 'B',
                 sectionTitle: 'B. KITCHEN STARCHLESS',
-                subsections: [
-                    {
-                        subNo: '1',
-                        subTitle: 'SUB : HOT WATER JAKCKETING',
-                        items: [
-                            { id: 'B-1-1', no: '1', name: 'TANK' },
-                            { id: 'B-1-2', no: '2', name: 'MOTOR & PUMP' },
-                            { id: 'B-1-3', no: '3', name: 'STEAM LINE' },
-                            { id: 'B-1-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-1-5', no: '5', name: 'SENSOR' },
-                            { id: 'B-1-6', no: '6', name: 'Pressure', hint: 'Isi Pressure (bar)' },
-                            { id: 'B-1-7', no: '7', name: 'Temperature', hint: 'Isi Temperature (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '2',
-                        subTitle: 'SUB : HOT WATER PROSES',
-                        items: [
-                            { id: 'B-2-1', no: '1', name: 'TANK' },
-                            { id: 'B-2-2', no: '2', name: 'MOTOR & PUMP' },
-                            { id: 'B-2-3', no: '3', name: 'STEAM LINE' },
-                            { id: 'B-2-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-2-5', no: '5', name: 'SENSOR' },
-                            { id: 'B-2-6', no: '6', name: 'Pressure', hint: 'Isi Pressure (bar)' },
-                            { id: 'B-2-7', no: '7', name: 'Temperature', hint: 'Isi Temperature (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '3',
-                        subTitle: 'SUB : GLUCOSE',
-                        items: [
-                            { id: 'B-3-1', no: '1', name: 'TANK' },
-                            { id: 'B-3-2', no: '2', name: 'MOTOR & PUMP' },
-                            { id: 'B-3-3', no: '3', name: 'STEAM LINE' },
-                            { id: 'B-3-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-3-5', no: '5', name: 'SENSOR' },
-                            { id: 'B-3-7', no: '7', name: 'Temperature Tank', hint: 'Isi Temperature (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '4',
-                        subTitle: 'SUB : GELATIN MELT',
-                        items: [
-                            { id: 'B-4-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'B-4-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'B-4-3', no: '3', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-4-4', no: '4', name: 'SENSOR' },
-                            { id: 'B-4-5', no: '5', name: 'Flow water Meter', hint: 'Isi Flow Meter' },
-                            { id: 'B-4-6', no: '6', name: 'Temperature tank', hint: 'Isi Temperature (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '5',
-                        subTitle: 'SUB : GELATIN STORAGE',
-                        items: [
-                            { id: 'B-5-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'B-5-2', no: '2', name: 'MOTOR + PUMP' },
-                            { id: 'B-5-3', no: '3', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-5-4', no: '4', name: 'SENSOR' },
-                            { id: 'B-5-5', no: '5', name: 'MOTOR + MIXER' },
-                            { id: 'B-5-6', no: '6', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'B-5-7', no: '7', name: 'HEATER PUMP JACKETING' },
-                            { id: 'B-5-8', no: '8', name: 'OIL LUB' },
-                            { id: 'B-5-9', no: '9', name: 'Temperature jacketing', hint: 'Isi Temp Jacketing (°C)' },
-                            { id: 'B-5-10', no: '10', name: 'Temperature Tank', hint: 'Isi Temp Tank (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '6',
-                        subTitle: 'SUB : PEKTIN MELT',
-                        items: [
-                            { id: 'B-6-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'B-6-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'B-6-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-6-5', no: '5', name: 'SENSOR' },
-                            { id: 'B-6-6', no: '6', name: 'Flow water Meter', hint: 'Isi Flow Meter' },
-                            { id: 'B-6-8', no: '8', name: 'Temperature Tank', hint: 'Isi Temp Tank (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '7',
-                        subTitle: 'SUB : PEKTIN STORAGE',
-                        items: [
-                            { id: 'B-7-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'B-7-2', no: '2', name: 'MOTOR + PUMP' },
-                            { id: 'B-7-3', no: '3', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'B-7-4', no: '4', name: 'SENSOR' },
-                            { id: 'B-7-5', no: '5', name: 'MOTOR + MIXER' },
-                            { id: 'B-7-6', no: '6', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'B-7-7', no: '7', name: 'HEATER PUMP JACKETING' },
-                            { id: 'B-7-8', no: '8', name: 'OIL LUB' },
-                            { id: 'B-7-9', no: '9', name: 'Temperature jacketing', hint: 'Isi Temp Jacketing (°C)' },
-                            { id: 'B-7-10', no: '10', name: 'Temperature Tank', hint: 'Isi Temp Tank (°C)' }
-                        ]
-                    },
-                    {
-                        subNo: '8',
-                        subTitle: 'SUB : CONTIGHRAF (BAGIAN B)',
-                        items: [
-                            { id: 'B-8-1', no: '1', name: 'TANK + JACKETING+VALVE' },
-                            { id: 'B-8-2', no: '2', name: 'PNEUMATIC + CONTROL' }
-                        ]
-                    }
+                subNo: '1',
+                subTitle: 'SUB : HOT WATER JAKCKETING',
+                items: [
+                    { id: 'B1_1', name: 'TANK' },
+                    { id: 'B1_2', name: 'MOTOR & PUMP' },
+                    { id: 'B1_3', name: 'STEAM LINE' },
+                    { id: 'B1_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B1_5', name: 'SENSOR' },
+                    { id: 'B1_6', name: 'Pressure', isParameter: true, placeholder: 'Nilai Pressure (bar)...' },
+                    { id: 'B1_7', name: 'Temperature', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
                 ]
             },
             {
-                sectionCode: 'C',
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '2',
+                subTitle: 'SUB : HOT WATER PROSES',
+                items: [
+                    { id: 'B2_1', name: 'TANK' },
+                    { id: 'B2_2', name: 'MOTOR & PUMP' },
+                    { id: 'B2_3', name: 'STEAM LINE' },
+                    { id: 'B2_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B2_5', name: 'SENSOR' },
+                    { id: 'B2_6', name: 'Pressure', isParameter: true, placeholder: 'Nilai Pressure (bar)...' },
+                    { id: 'B2_7', name: 'Temperature', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '3',
+                subTitle: 'SUB : GLUCOSE',
+                items: [
+                    { id: 'B3_1', name: 'TANK' },
+                    { id: 'B3_2', name: 'MOTOR & PUMP' },
+                    { id: 'B3_3', name: 'STEAM LINE' },
+                    { id: 'B3_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B3_5', name: 'SENSOR' },
+                    { id: 'B3_7', name: 'Temperature Tank', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '4',
+                subTitle: 'SUB : GELATIN MELT',
+                items: [
+                    { id: 'B4_1', name: 'TANK + JACKETING' },
+                    { id: 'B4_2', name: 'MOTOR + MIXER' },
+                    { id: 'B4_3', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B4_4', name: 'SENSOR' },
+                    { id: 'B4_5', name: 'Flow water Meter', isParameter: true, placeholder: 'Nilai Flow Meter...' },
+                    { id: 'B4_6', name: 'Temperature tank', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '5',
+                subTitle: 'SUB : GELATIN STORAGE',
+                items: [
+                    { id: 'B5_1', name: 'TANK + JACKETING' },
+                    { id: 'B5_2', name: 'MOTOR + PUMP' },
+                    { id: 'B5_3', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B5_4', name: 'SENSOR' },
+                    { id: 'B5_5', name: 'MOTOR + MIXER' },
+                    { id: 'B5_6', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'B5_7', name: 'HEATER PUMP JACKETING' },
+                    { id: 'B5_8', name: 'OIL LUB' },
+                    { id: 'B5_9', name: 'Temperature jacketing', isParameter: true, placeholder: 'Nilai Temp (°C)...' },
+                    { id: 'B5_10', name: 'Temperature Tank', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '6',
+                subTitle: 'SUB : PEKTIN MELT',
+                items: [
+                    { id: 'B6_1', name: 'TANK + JACKETING' },
+                    { id: 'B6_2', name: 'MOTOR + MIXER' },
+                    { id: 'B6_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B6_5', name: 'SENSOR' },
+                    { id: 'B6_6', name: 'Flow water Meter', isParameter: true, placeholder: 'Nilai Flow Meter...' },
+                    { id: 'B6_8', name: 'Temperature Tank', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '7',
+                subTitle: 'SUB : PEKTIN STORAGE',
+                items: [
+                    { id: 'B7_1', name: 'TANK + JACKETING' },
+                    { id: 'B7_2', name: 'MOTOR + PUMP' },
+                    { id: 'B7_3', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'B7_4', name: 'SENSOR' },
+                    { id: 'B7_5', name: 'MOTOR + MIXER' },
+                    { id: 'B7_6', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'B7_7', name: 'HEATER PUMP JACKETING' },
+                    { id: 'B7_8', name: 'OIL LUB' },
+                    { id: 'B7_9', name: 'Temperature jacketing', isParameter: true, placeholder: 'Nilai Temp (°C)...' },
+                    { id: 'B7_10', name: 'Temperature Tank', isParameter: true, placeholder: 'Nilai Temp (°C)...' }
+                ]
+            },
+            {
+                section: 'B',
+                sectionTitle: 'B. KITCHEN STARCHLESS',
+                subNo: '8',
+                subTitle: 'SUB : CONTIGHRAF (BAGIAN B)',
+                items: [
+                    { id: 'B8_1', name: 'TANK + JACKETING+VALVE' },
+                    { id: 'B8_2', name: 'PNEUMATIC + CONTROL' }
+                ]
+            },
+            // BAGIAN C: KITCHEN STARCHLESS & KITCHEN 1
+            {
+                section: 'C',
                 sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
-                subsections: [
-                    {
-                        subNo: '8',
-                        subTitle: 'SUB : CONTIGHRAF (LANJUTAN)',
-                        items: [
-                            { id: 'C-8-3', no: '3', name: 'MOTOR & MIXER' },
-                            { id: 'C-8-4', no: '4', name: 'LOADCELL+CONTROL+ HMI' },
-                            { id: 'C-8-5', no: '5', name: 'PUMP SURBITOL' },
-                            { id: 'C-8-6', no: '6', name: 'VALVES + CONTROL + PIPES' },
-                            { id: 'C-8-7', no: '7', name: 'MOTOR + AGITATOR' }
-                        ]
-                    },
-                    {
-                        subNo: '9',
-                        subTitle: 'SUB : SLURRY',
-                        items: [
-                            { id: 'C-9-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-9-2', no: '2', name: 'MOTOR + AGITATOR' },
-                            { id: 'C-9-3', no: '3', name: 'VALVES + CONTROL + PIPES' },
-                            { id: 'C-9-4', no: '4', name: 'MOTOR + SLURRY PUMP' },
-                            { id: 'C-9-5', no: '5', name: 'MOTOR + PUMP CIP' },
-                            { id: 'C-9-6', no: '6', name: 'OIL LUB' }
-                        ]
-                    },
-                    {
-                        subNo: '10',
-                        subTitle: 'SUB : SUGAR SUPPLY',
-                        items: [
-                            { id: 'C-10-1', no: '1', name: 'MOTOR + PUMP VACUUM' },
-                            { id: 'C-10-2', no: '2', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'C-10-3', no: '3', name: 'BUFFER TANK' },
-                            { id: 'C-10-4', no: '4', name: 'Pressure Vacuum Pump', hint: 'Isi Pressure Vacuum' }
-                        ]
-                    },
-                    {
-                        subNo: '11',
-                        subTitle: 'SUB : COOKER JELLY',
-                        items: [
-                            { id: 'C-11-1', no: '1', name: 'MOTOR + PUMP VACUUM' },
-                            { id: 'C-11-2', no: '2', name: 'MOTOR + PUMP STADA' },
-                            { id: 'C-11-3', no: '3', name: 'STEAM LINE' },
-                            { id: 'C-11-4', no: '4', name: 'PHE+Temperature+Pressure' },
-                            { id: 'C-11-5', no: '5', name: 'VALVES + CONTROL + PIPES' },
-                            { id: 'C-11-6', no: '6', name: 'SENSOR + CONTROL' },
-                            { id: 'C-11-7', no: '7', name: 'TANK COOKER' },
-                            { id: 'C-11-8', no: '8', name: 'TANK CHAMBER + JACKETING' },
-                            { id: 'C-11-9', no: '9', name: 'TANK STADA + JACKETING' },
-                            { id: 'C-11-10', no: '10', name: 'HEATER PUMP JACKETING' },
-                            { id: 'C-11-11', no: '11', name: 'PNEUMATIC + CONTROL + HMI' },
-                            { id: 'C-11-12', no: '12', name: 'Pressure Vacuum Cooker', hint: 'Isi Pressure Vacuum' },
-                            { id: 'C-11-13', no: '13', name: 'Temperature Cooker', hint: 'Isi Temp Cooker (°C)' },
-                            { id: 'C-11-14', no: '14', name: 'Pressure Steam', hint: 'Isi Pressure Steam (bar)' }
-                        ]
-                    },
-                    {
-                        subNo: '12',
-                        subTitle: 'SUB : CORE TANK COOKER',
-                        items: [
-                            { id: 'C-12-1', no: '1', name: 'TANK + SHELL' },
-                            { id: 'C-12-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-12-3', no: '3', name: 'VALVES + CONTROL + PIPES' },
-                            { id: 'C-12-4', no: '4', name: 'SENSOR' },
-                            { id: 'C-12-5', no: '5', name: 'STEAM LINE' }
-                        ]
-                    },
-                    {
-                        subNo: '13',
-                        subTitle: 'SUB : CORE TANK STORAGE',
-                        items: [
-                            { id: 'C-13-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-13-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-13-3', no: '3', name: 'MOTOR + PUMP' },
-                            { id: 'C-13-4', no: '4', name: 'OIL LUB + PIPE' },
-                            { id: 'C-13-5', no: '5', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'C-13-6', no: '6', name: 'VALVE + SENSOR' }
-                        ]
-                    },
-                    {
-                        subNo: '14',
-                        subTitle: 'SUB : FAC 1',
-                        items: [
-                            { id: 'C-14-1', no: '1', name: 'TANK + VALVE' },
-                            { id: 'C-14-2', no: '2', name: 'PNEUMATIC+CONTROL' },
-                            { id: 'C-14-3', no: '3', name: 'MOTOR + MIXER FAC' },
-                            { id: 'C-14-4', no: '4', name: 'MOTOR + MIXER DOSING' },
-                            { id: 'C-14-5', no: '5', name: 'TANK DOSING + JACKETING' },
-                            { id: 'C-14-6', no: '6', name: 'TANK STATIC + JACKETING' },
-                            { id: 'C-14-7', no: '7', name: 'LOADCELL+CONTROL' },
-                            { id: 'C-14-8', no: '8', name: 'HMI + CONTROL' }
-                        ]
-                    },
-                    {
-                        subNo: '15',
-                        subTitle: 'SUB : FAC 2',
-                        items: [
-                            { id: 'C-15-1', no: '1', name: 'TANK + VALVE' },
-                            { id: 'C-15-2', no: '2', name: 'PNEUMATIC + CONTROL' },
-                            { id: 'C-15-3', no: '3', name: 'MOTOR + MIXER FAC' },
-                            { id: 'C-15-4', no: '4', name: 'MOTOR + MIXER DOSING' },
-                            { id: 'C-15-5', no: '5', name: 'TANK DOSING + JACKETING' },
-                            { id: 'C-15-6', no: '6', name: 'TANK STATIC + JACKETING' },
-                            { id: 'C-15-7', no: '7', name: 'LOADCELL+CONTROL' },
-                            { id: 'C-15-8', no: '8', name: 'HMI + CONTROL' }
-                        ]
-                    },
-                    {
-                        subNo: '16',
-                        subTitle: 'SUB : FAC 3 (KITCHEN 1)',
-                        items: [
-                            { id: 'C-16-1', no: '1', name: 'TANK + VALVE' },
-                            { id: 'C-16-2', no: '2', name: 'PNEUMATIC + CONTROL' },
-                            { id: 'C-16-3', no: '3', name: 'MOTOR + MIXER FAC' },
-                            { id: 'C-16-4', no: '4', name: 'MOTOR + MIXER DOSING' },
-                            { id: 'C-16-5', no: '5', name: 'TANK DOSING + JACKETING' },
-                            { id: 'C-16-6', no: '6', name: 'TANK STATIC + JACKETING' },
-                            { id: 'C-16-7', no: '7', name: 'LOADCELL+CONTROL' },
-                            { id: 'C-16-8', no: '8', name: 'HMI + CONTROL' }
-                        ]
-                    },
-                    {
-                        subNo: '17',
-                        subTitle: 'SUB : ACID MELT',
-                        items: [
-                            { id: 'C-17-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-17-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-17-3', no: '3', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'C-17-4', no: '4', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'C-17-5', no: '5', name: 'SENSOR' },
-                            { id: 'C-17-6', no: '6', name: 'WATER SUPPLY' }
-                        ]
-                    },
-                    {
-                        subNo: '18',
-                        subTitle: 'SUB : ACID STORAGE',
-                        items: [
-                            { id: 'C-18-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-18-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-18-3', no: '3', name: 'MOTOR + PUMP' },
-                            { id: 'C-18-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'C-18-5', no: '5', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'C-18-6', no: '6', name: 'SENSOR' }
-                        ]
-                    },
-                    {
-                        subNo: '19',
-                        subTitle: 'SUB : JUICE MELT',
-                        items: [
-                            { id: 'C-19-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-19-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-19-3', no: '3', name: 'MOTOR + PUMP' },
-                            { id: 'C-19-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'C-19-5', no: '5', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'C-19-6', no: '6', name: 'SENSOR' }
-                        ]
-                    },
-                    {
-                        subNo: '11B',
-                        subTitle: 'SUB : JUICE STORAGE',
-                        items: [
-                            { id: 'C-11B-1', no: '1', name: 'TANK + JACKETING' },
-                            { id: 'C-11B-2', no: '2', name: 'MOTOR + MIXER' },
-                            { id: 'C-11B-3', no: '3', name: 'MOTOR + PUMP' },
-                            { id: 'C-11B-4', no: '4', name: 'VALVE + PIPE + CONTROL' },
-                            { id: 'C-11B-5', no: '5', name: 'PNEUMATIC + CONTROL+HMI' },
-                            { id: 'C-11B-6', no: '6', name: 'SENSOR' }
-                        ]
-                    },
-                    {
-                        subNo: '12B',
-                        subTitle: 'SUB : MESIN RO',
-                        items: [
-                            { id: 'C-12B-1', no: '1', name: 'PUMP' },
-                            { id: 'C-12B-2', no: '2', name: 'MEMBRAN FILTER' },
-                            { id: 'C-12B-3', no: '3', name: 'SEDIMEN FILTER' },
-                            { id: 'C-12B-4', no: '4', name: 'MINERAL FILTER' },
-                            { id: 'C-12B-5', no: '5', name: 'UV STERILIZER' },
-                            { id: 'C-12B-6', no: '6', name: 'SENSOR + CONTROL+VALVE' },
-                            { id: 'C-12B-7', no: '7', name: 'LEVEL REJEK WATER', hint: 'Isi Level Rejek' },
-                            { id: 'C-12B-8', no: '8', name: 'LEVEL GOOD WATER', hint: 'Isi Level Good Water' },
-                            { id: 'C-12B-9', no: '9', name: 'PRESSURE MEMBRAN', hint: 'Isi Pressure (bar/psi)' },
-                            { id: 'C-12B-10', no: '10', name: 'PRESSURE FILTER CARBON', hint: 'Isi Pressure' },
-                            { id: 'C-12B-11', no: '11', name: 'TDS METER', hint: 'Isi TDS (ppm)' }
-                        ]
-                    }
+                subNo: '8',
+                subTitle: 'SUB : CONTIGHRAF (LANJUTAN)',
+                items: [
+                    { id: 'C8_3', name: 'MOTOR & MIXER' },
+                    { id: 'C8_4', name: 'LOADCELL+CONTROL+ HMI' },
+                    { id: 'C8_5', name: 'PUMP SURBITOL' },
+                    { id: 'C8_6', name: 'VALVES + CONTROL + PIPES' },
+                    { id: 'C8_7', name: 'MOTOR + AGITATOR' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '9',
+                subTitle: 'SUB : SLURRY',
+                items: [
+                    { id: 'C9_1', name: 'TANK + JACKETING' },
+                    { id: 'C9_2', name: 'MOTOR + AGITATOR' },
+                    { id: 'C9_3', name: 'VALVES + CONTROL + PIPES' },
+                    { id: 'C9_4', name: 'MOTOR + SLURRY PUMP' },
+                    { id: 'C9_5', name: 'MOTOR + PUMP CIP' },
+                    { id: 'C9_6', name: 'OIL LUB' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '10',
+                subTitle: 'SUB : SUGAR SUPPLY',
+                items: [
+                    { id: 'C10_1', name: 'MOTOR + PUMP VACUUM' },
+                    { id: 'C10_2', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'C10_3', name: 'BUFFER TANK' },
+                    { id: 'C10_4', name: 'Pressure Vacuum Pump', isParameter: true, placeholder: 'Nilai Pressure...' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '11',
+                subTitle: 'SUB : COOKER JELLY',
+                items: [
+                    { id: 'C11_1', name: 'MOTOR + PUMP VACUUM' },
+                    { id: 'C11_2', name: 'MOTOR + PUMP STADA' },
+                    { id: 'C11_3', name: 'STEAM LINE' },
+                    { id: 'C11_4', name: 'PHE+Temperature+Pressure' },
+                    { id: 'C11_5', name: 'VALVES + CONTROL + PIPES' },
+                    { id: 'C11_6', name: 'SENSOR + CONTROL' },
+                    { id: 'C11_7', name: 'TANK COOKER' },
+                    { id: 'C11_8', name: 'TANK CHAMBER + JACKETING' },
+                    { id: 'C11_9', name: 'TANK STADA + JACKETING' },
+                    { id: 'C11_10', name: 'HEATER PUMP JACKETING' },
+                    { id: 'C11_11', name: 'PNEUMATIC + CONTROL + HMI' },
+                    { id: 'C11_12', name: 'Pressure Vacuum Cooker', isParameter: true, placeholder: 'Nilai Pressure...' },
+                    { id: 'C11_13', name: 'Temperature Cooker', isParameter: true, placeholder: 'Nilai Temp (°C)...' },
+                    { id: 'C11_14', name: 'Pressure Steam', isParameter: true, placeholder: 'Nilai Steam (bar)...' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '12',
+                subTitle: 'SUB : CORE TANK COOKER',
+                items: [
+                    { id: 'C12_1', name: 'TANK + SHELL' },
+                    { id: 'C12_2', name: 'MOTOR + MIXER' },
+                    { id: 'C12_3', name: 'VALVES + CONTROL + PIPES' },
+                    { id: 'C12_4', name: 'SENSOR' },
+                    { id: 'C12_5', name: 'STEAM LINE' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '13',
+                subTitle: 'SUB : CORE TANK STORAGE',
+                items: [
+                    { id: 'C13_1', name: 'TANK + JACKETING' },
+                    { id: 'C13_2', name: 'MOTOR + MIXER' },
+                    { id: 'C13_3', name: 'MOTOR + PUMP' },
+                    { id: 'C13_4', name: 'OIL LUB + PIPE' },
+                    { id: 'C13_5', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'C13_6', name: 'VALVE + SENSOR' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '14',
+                subTitle: 'SUB : FAC 1',
+                items: [
+                    { id: 'C14_1', name: 'TANK + VALVE' },
+                    { id: 'C14_2', name: 'PNEUMATIC+CONTROL' },
+                    { id: 'C14_3', name: 'MOTOR + MIXER FAC' },
+                    { id: 'C14_4', name: 'MOTOR + MIXER DOSING' },
+                    { id: 'C14_5', name: 'TANK DOSING + JACKETING' },
+                    { id: 'C14_6', name: 'TANK STATIC + JACKETING' },
+                    { id: 'C14_7', name: 'LOADCELL+CONTROL' },
+                    { id: 'C14_8', name: 'HMI + CONTROL' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '15',
+                subTitle: 'SUB : FAC 2',
+                items: [
+                    { id: 'C15_1', name: 'TANK + VALVE' },
+                    { id: 'C15_2', name: 'PNEUMATIC + CONTROL' },
+                    { id: 'C15_3', name: 'MOTOR + MIXER FAC' },
+                    { id: 'C15_4', name: 'MOTOR + MIXER DOSING' },
+                    { id: 'C15_5', name: 'TANK DOSING + JACKETING' },
+                    { id: 'C15_6', name: 'TANK STATIC + JACKETING' },
+                    { id: 'C15_7', name: 'LOADCELL+CONTROL' },
+                    { id: 'C15_8', name: 'HMI + CONTROL' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '16',
+                subTitle: 'SUB : FAC 3 (KITCHEN 1)',
+                items: [
+                    { id: 'C16_1', name: 'TANK + VALVE' },
+                    { id: 'C16_2', name: 'PNEUMATIC + CONTROL' },
+                    { id: 'C16_3', name: 'MOTOR + MIXER FAC' },
+                    { id: 'C16_4', name: 'MOTOR + MIXER DOSING' },
+                    { id: 'C16_5', name: 'TANK DOSING + JACKETING' },
+                    { id: 'C16_6', name: 'TANK STATIC + JACKETING' },
+                    { id: 'C16_7', name: 'LOADCELL+CONTROL' },
+                    { id: 'C16_8', name: 'HMI + CONTROL' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '17',
+                subTitle: 'SUB : ACID MELT',
+                items: [
+                    { id: 'C17_1', name: 'TANK + JACKETING' },
+                    { id: 'C17_2', name: 'MOTOR + MIXER' },
+                    { id: 'C17_3', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'C17_4', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'C17_5', name: 'SENSOR' },
+                    { id: 'C17_6', name: 'WATER SUPPLY' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '18',
+                subTitle: 'SUB : ACID STORAGE',
+                items: [
+                    { id: 'C18_1', name: 'TANK + JACKETING' },
+                    { id: 'C18_2', name: 'MOTOR + MIXER' },
+                    { id: 'C18_3', name: 'MOTOR + PUMP' },
+                    { id: 'C18_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'C18_5', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'C18_6', name: 'SENSOR' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '19',
+                subTitle: 'SUB : JUICE MELT',
+                items: [
+                    { id: 'C19_1', name: 'TANK + JACKETING' },
+                    { id: 'C19_2', name: 'MOTOR + MIXER' },
+                    { id: 'C19_3', name: 'MOTOR + PUMP' },
+                    { id: 'C19_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'C19_5', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'C19_6', name: 'SENSOR' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '11B',
+                subTitle: 'SUB : JUICE STORAGE',
+                items: [
+                    { id: 'C11B_1', name: 'TANK + JACKETING' },
+                    { id: 'C11B_2', name: 'MOTOR + MIXER' },
+                    { id: 'C11B_3', name: 'MOTOR + PUMP' },
+                    { id: 'C11B_4', name: 'VALVE + PIPE + CONTROL' },
+                    { id: 'C11B_5', name: 'PNEUMATIC + CONTROL+HMI' },
+                    { id: 'C11B_6', name: 'SENSOR' }
+                ]
+            },
+            {
+                section: 'C',
+                sectionTitle: 'C. KITCHEN STARCHLESS & KITCHEN 1',
+                subNo: '12B',
+                subTitle: 'SUB : MESIN RO',
+                items: [
+                    { id: 'C12B_1', name: 'PUMP' },
+                    { id: 'C12B_2', name: 'MEMBRAN FILTER' },
+                    { id: 'C12B_3', name: 'SEDIMEN FILTER' },
+                    { id: 'C12B_4', name: 'MINERAL FILTER' },
+                    { id: 'C12B_5', name: 'UV STERILIZER' },
+                    { id: 'C12B_6', name: 'SENSOR + CONTROL+VALVE' },
+                    { id: 'C12B_7', name: 'LEVEL REJEK WATER', isParameter: true, placeholder: 'Nilai Level...' },
+                    { id: 'C12B_8', name: 'LEVEL GOOD WATER', isParameter: true, placeholder: 'Nilai Level...' },
+                    { id: 'C12B_9', name: 'PRESSURE MEMBRAN', isParameter: true, placeholder: 'Nilai Pressure...' },
+                    { id: 'C12B_10', name: 'PRESSURE FILTER CARBON', isParameter: true, placeholder: 'Nilai Pressure...' },
+                    { id: 'C12B_11', name: 'TDS METER', isParameter: true, placeholder: 'Nilai TDS (ppm)...' }
                 ]
             }
         ];
 
-        const STATUS_CODES = [
-            { code: '', label: '-- Pilih Kode --' },
-            { code: '√', label: '√ : Normal' },
-            { code: 'L', label: 'L : Lubrikasi' },
-            { code: 'P', label: 'P : Pengencangan' },
-            { code: 'C', label: 'C : Cleaning' },
-            { code: 'X', label: 'X : Lubrikasi, Pengencangan, Cleaning' },
-            { code: 'W', label: 'W : Warning' },
-            { code: 'HT', label: 'HT : High Torque' },
-            { code: 'R', label: 'R : Refill' },
-            { code: 'S', label: 'S : Setting' },
-            { code: 'CH', label: 'CH : Change' },
-            { code: 'SR', label: 'SR : Service' }
-        ];
-
-        const STORAGE_PREFIX = 'yijg_starchless_v3_';
-        const TOTAL_ITEMS = STARCHLESS_SCHEMA.reduce(
-            (sum, sec) => sum + sec.subsections.reduce((s, sub) => s + sub.items.length, 0),
-            0
-        );
+        const TOTAL_ITEMS = CHECKLIST_SCHEMA.reduce((acc, sub) => acc + sub.items.length, 0);
 
         // =========================================================================
         // 2. STATE & STORAGE MANAGEMENT
         // =========================================================================
+        let state = {
+            date: getTodayStr(),
+            currentShift: '1',
+            sectionFilter: 'ALL',
+            collapsedSubs: {},
+            gasUrl: localStorage.getItem('yijg_starchless_gas_url') || DEFAULT_GAS_URL,
+            dayData: null
+        };
+
         function getTodayStr() {
             const now = new Date();
-            const offset = now.getTimezoneOffset() * 60000;
-            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
         }
 
         function createEmptyDayData() {
@@ -945,513 +1002,57 @@
             };
         }
 
-        const state = {
-            date: getTodayStr(),
-            shift: '1',
-            filter: 'ALL',
-            search: '',
-            collapsedSubs: {},
-            dayData: createEmptyDayData(),
-            gasUrl: localStorage.getItem('yijg_starchless_gas_url') || DEFAULT_GAS_URL
-        };
+        function getStorageKey(dateStr) {
+            return `yijg_starchless_v1_${dateStr}`;
+        }
 
         function loadDayData(dateStr) {
             try {
-                const raw = localStorage.getItem(STORAGE_PREFIX + dateStr);
-                if (!raw) return createEmptyDayData();
-                const parsed = JSON.parse(raw);
-                const empty = createEmptyDayData();
-                ['1', '2', '3'].forEach(s => {
-                    if (parsed[s]) {
-                        empty[s] = {
-                            techName: parsed[s].techName || '',
-                            spvName: parsed[s].spvName || '',
-                            locked: Boolean(parsed[s].locked),
-                            items: parsed[s].items || {}
-                        };
-                    }
-                });
-                return empty;
+                const raw = localStorage.getItem(getStorageKey(dateStr));
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        '1': { techName: parsed['1']?.techName || '', spvName: parsed['1']?.spvName || '', locked: !!parsed['1']?.locked, items: parsed['1']?.items || {} },
+                        '2': { techName: parsed['2']?.techName || '', spvName: parsed['2']?.spvName || '', locked: !!parsed['2']?.locked, items: parsed['2']?.items || {} },
+                        '3': { techName: parsed['3']?.techName || '', spvName: parsed['3']?.spvName || '', locked: !!parsed['3']?.locked, items: parsed['3']?.items || {} }
+                    };
+                }
             } catch (e) {
                 console.error('Gagal memuat data lokal:', e);
-                return createEmptyDayData();
             }
+            return createEmptyDayData();
         }
 
+        let saveTimer = null;
         function saveDayData() {
             try {
-                localStorage.setItem(STORAGE_PREFIX + state.date, JSON.stringify(state.dayData));
+                localStorage.setItem(getStorageKey(state.date), JSON.stringify(state.dayData));
                 const ind = document.getElementById('saveIndicator');
                 if (ind) {
                     ind.classList.remove('opacity-0');
-                    clearTimeout(window._saveTimer);
-                    window._saveTimer = setTimeout(() => ind.classList.add('opacity-0'), 1400);
+                    clearTimeout(saveTimer);
+                    saveTimer = setTimeout(() => ind.classList.add('opacity-0'), 1400);
                 }
             } catch (e) {
-                console.error('Gagal menyimpan data lokal:', e);
+                showToast('Gagal menyimpan ke penyimpanan perangkat');
             }
         }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            if (!toast) return;
-            toast.textContent = msg;
-            toast.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
-        }
-
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
         // =========================================================================
-        // 3. INTERAKSI KONTROL SHIFT, TEKNISI, PENCARIAN & TOGGLE CHECKLIST
+        // 3. GOOGLE SPREADSHEET SYNC (Code.gs INTEGRATION)
         // =========================================================================
         function updateSyncBadge() {
             const pill = document.getElementById('syncStatusPill');
             if (!pill) return;
             if (state.gasUrl && state.gasUrl.startsWith('http')) {
-                pill.textContent = '● Sheets Aktif';
-                pill.className = 'cursor-pointer font-semibold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-300/40 shrink-0';
+                pill.className = 'cursor-pointer text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-300/30';
+                pill.textContent = '● Sheets Terhubung';
             } else {
-                pill.textContent = '● Lokal';
-                pill.className = 'cursor-pointer font-semibold px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-300/30 shrink-0';
+                pill.className = 'cursor-pointer text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-300/30';
+                pill.textContent = '● Mode Lokal (Atur Sheets)';
             }
         }
 
-        function renderAll() {
-            const dateInput = document.getElementById('inspectionDate');
-            if (dateInput) dateInput.value = state.date;
-
-            updateSyncBadge();
-
-            // Update Tab Shift
-            ['1', '2', '3'].forEach(s => {
-                const tab = document.getElementById(`shiftTab-${s}`);
-                const badge = document.getElementById(`shiftBadge-${s}`);
-                const count = Object.values(state.dayData[s].items || {}).filter(v => v && v.status).length;
-                const pct = Math.round((count / TOTAL_ITEMS) * 100);
-                if (badge) badge.textContent = `${pct}%`;
-
-                if (tab) {
-                    if (s === state.shift) {
-                        tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-blue-800 text-white shadow-sm';
-                    } else {
-                        tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-white/60';
-                    }
-                }
-            });
-
-            // Update Dropdown Teknisi & SPV sesuai Shift aktif
-            const activeShiftObj = state.dayData[state.shift];
-            const techSelect = document.getElementById('techName');
-            const spvSelect = document.getElementById('spvName');
-
-            if (techSelect) {
-                techSelect.options[0].text = `-- Pilih Teknisi (S${state.shift}) --`;
-                techSelect.value = activeShiftObj.techName || '';
-                techSelect.disabled = activeShiftObj.locked;
-                techSelect.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            }
-            if (spvSelect) {
-                spvSelect.value = activeShiftObj.spvName || '';
-                spvSelect.disabled = activeShiftObj.locked;
-                spvSelect.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            }
-
-            // Update Filter Pills
-            ['ALL', 'A', 'B', 'C', 'ISSUES'].forEach(f => {
-                const pill = document.getElementById(`filter-${f}`);
-                if (!pill) return;
-                if (f === state.filter) {
-                    pill.className = 'filter-pill whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm bg-blue-800 text-white flex items-center gap-1';
-                } else {
-                    pill.className = 'filter-pill whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-1';
-                }
-            });
-
-            // Hitung Progress & Temuan
-            const itemsMap = activeShiftObj.items || {};
-            let checkedCount = 0;
-            let issueCount = 0;
-            Object.values(itemsMap).forEach(entry => {
-                if (entry && entry.status) {
-                    checkedCount++;
-                    if (entry.status !== '√') issueCount++;
-                }
-            });
-
-            const pct = Math.round((checkedCount / TOTAL_ITEMS) * 100);
-            const pBar = document.getElementById('progressBar');
-            const pLabel = document.getElementById('progressLabel');
-            const pPct = document.getElementById('progressPercent');
-            const issueBadge = document.getElementById('issueCountBadge');
-            if (pBar) pBar.style.width = `${pct}%`;
-            if (pLabel) pLabel.textContent = `S${state.shift}: ${checkedCount}/${TOTAL_ITEMS}`;
-            if (pPct) pPct.textContent = `${pct}%`;
-            if (issueBadge) issueBadge.textContent = issueCount;
-
-            // Cek apakah Shift aktif sedang terkunci setelah Simpan ke Sheets
-            const lockedCard = document.getElementById('shiftLockedCard');
-            const checklistContainer = document.getElementById('checklistContainer');
-            const searchSection = document.getElementById('searchFilterSection');
-
-            if (activeShiftObj.locked) {
-                if (lockedCard) {
-                    lockedCard.classList.remove('hidden');
-                    const roman = state.shift === '1' ? 'I' : state.shift === '2' ? 'II' : 'III';
-                    document.getElementById('lockedShiftTitle').textContent = `Checklist Shift ${state.shift} (${roman}) Tersimpan`;
-                    document.getElementById('lockedShiftSubtitle').textContent = `Teknisi: ${activeShiftObj.techName || '-'} | SPV: ${activeShiftObj.spvName || '-'} • Terisi ${checkedCount}/${TOTAL_ITEMS} item.`;
-                }
-                if (checklistContainer) checklistContainer.classList.add('hidden');
-                if (searchSection) searchSection.classList.add('hidden');
-                return;
-            } else {
-                if (lockedCard) lockedCard.classList.add('hidden');
-                if (checklistContainer) checklistContainer.classList.remove('hidden');
-                if (searchSection) searchSection.classList.remove('hidden');
-            }
-
-            renderChecklistItems();
-            updateCheckAllVisibleButtonState();
-        }
-
-        function getVisibleItems() {
-            const query = (state.search || '').trim().toLowerCase();
-            const itemsMap = state.dayData[state.shift].items || {};
-            const visible = [];
-
-            STARCHLESS_SCHEMA.forEach(sec => {
-                if (state.filter !== 'ALL' && state.filter !== 'ISSUES' && sec.sectionCode !== state.filter) {
-                    return;
-                }
-                sec.subsections.forEach(sub => {
-                    sub.items.forEach(item => {
-                        const entry = itemsMap[item.id] || {};
-                        if (state.filter === 'ISSUES' && (!entry.status || entry.status === '√')) {
-                            return;
-                        }
-                        if (query) {
-                            const hay = `${sec.sectionTitle} ${sub.subTitle} ${item.no} ${item.name} ${entry.note || ''}`.toLowerCase();
-                            if (!hay.includes(query)) return;
-                        }
-                        visible.push(item);
-                    });
-                });
-            });
-            return visible;
-        }
-
-        function updateCheckAllVisibleButtonState() {
-            const btn = document.getElementById('btnCheckAllVisible');
-            const icon = document.getElementById('btnCheckAllVisibleIcon');
-            const text = document.getElementById('btnCheckAllVisibleText');
-            if (!btn || !icon || !text) return;
-
-            const visibleItems = getVisibleItems();
-            const itemsMap = state.dayData[state.shift].items || {};
-            const allChecked = visibleItems.length > 0 && visibleItems.every(it => itemsMap[it.id] && itemsMap[it.id].status);
-
-            if (allChecked) {
-                btn.className = 'shrink-0 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1';
-                icon.textContent = '✕';
-                text.textContent = 'Batal Semua';
-            } else {
-                btn.className = 'shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1';
-                icon.textContent = '√';
-                text.textContent = 'Semua Bagian';
-            }
-        }
-
-        function renderChecklistItems() {
-            const container = document.getElementById('checklistContainer');
-            if (!container) return;
-
-            const query = (state.search || '').trim().toLowerCase();
-            const itemsMap = state.dayData[state.shift].items || {};
-            let html = '';
-            let totalMatched = 0;
-
-            STARCHLESS_SCHEMA.forEach(sec => {
-                if (state.filter !== 'ALL' && state.filter !== 'ISSUES' && sec.sectionCode !== state.filter) {
-                    return;
-                }
-
-                let sectionHtml = '';
-                sec.subsections.forEach(sub => {
-                    const matchedItems = sub.items.filter(item => {
-                        const entry = itemsMap[item.id] || {};
-                        if (state.filter === 'ISSUES' && (!entry.status || entry.status === '√')) {
-                            return false;
-                        }
-                        if (query) {
-                            const hay = `${sec.sectionTitle} ${sub.subTitle} ${item.no} ${item.name} ${entry.note || ''}`.toLowerCase();
-                            return hay.includes(query);
-                        }
-                        return true;
-                    });
-
-                    if (matchedItems.length === 0) return;
-                    totalMatched += matchedItems.length;
-
-                    const subKey = `${sec.sectionCode}-${sub.subNo}`;
-                    const isCollapsed = query ? false : Boolean(state.collapsedSubs[subKey]);
-                    const subCheckedCount = sub.items.filter(it => itemsMap[it.id] && itemsMap[it.id].status).length;
-                    const isSubAllChecked = sub.items.length > 0 && sub.items.every(it => itemsMap[it.id] && itemsMap[it.id].status);
-
-                    const subBtnClass = isSubAllChecked
-                        ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
-                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300';
-                    const subBtnLabel = isSubAllChecked ? '✓ Tercentang' : '√ Semua';
-
-                    let rowsHtml = '';
-                    if (!isCollapsed) {
-                        matchedItems.forEach(item => {
-                            const entry = itemsMap[item.id] || { status: '', note: '' };
-                            const isNormal = entry.status === '√';
-                            const hasSpecial = entry.status && entry.status !== '√';
-
-                            let cardBorder = 'border-slate-200 bg-white';
-                            if (isNormal) cardBorder = 'border-emerald-300 bg-emerald-50/40';
-                            else if (hasSpecial) cardBorder = 'border-amber-300 bg-amber-50/50';
-
-                            const normalBtnClass = isNormal
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                                : 'bg-white text-slate-500 border-slate-300 hover:border-emerald-500 hover:text-emerald-600';
-
-                            const optionsHtml = STATUS_CODES.map(opt =>
-                                `<option value="${escapeHtml(opt.code)}" ${entry.status === opt.code ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`
-                            ).join('');
-
-                            rowsHtml += `
-                                <div class="p-2.5 border-t ${cardBorder} transition">
-                                    <div class="flex items-start justify-between gap-2">
-                                        <div class="flex items-start gap-2 min-w-0">
-                                            <span class="mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px] shrink-0">${escapeHtml(item.no)}</span>
-                                            <div class="min-w-0">
-                                                <div class="text-xs sm:text-sm font-bold text-slate-800 leading-snug break-words">${escapeHtml(item.name)}</div>
-                                                ${item.hint ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.hint)}</div>` : ''}
-                                            </div>
-                                        </div>
-                                        <button type="button" onclick="toggleNormalStatus('${item.id}')" class="status-btn shrink-0 w-10 h-9 rounded-xl border-2 font-extrabold text-sm flex items-center justify-center transition ${normalBtnClass}" title="Tandai Normal (√)">
-                                            √
-                                        </button>
-                                    </div>
-                                    <div class="mt-2 grid grid-cols-12 gap-1.5">
-                                        <div class="col-span-5 sm:col-span-4">
-                                            <select onchange="updateItemStatus('${item.id}', this.value)" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                                ${optionsHtml}
-                                            </select>
-                                        </div>
-                                        <div class="col-span-7 sm:col-span-8">
-                                            <input type="text" value="${escapeHtml(entry.note || '')}" oninput="updateItemNote('${item.id}', this.value)" placeholder="${escapeHtml(item.hint || 'Keterangan / parameter...')}" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                        });
-                    }
-
-                    sectionHtml += `
-                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                            <div class="px-3 py-2.5 bg-slate-50 flex items-center justify-between gap-2">
-                                <button type="button" onclick="toggleSubCollapse('${subKey}')" class="flex-1 flex items-center gap-2 text-left min-w-0">
-                                    <svg class="w-4 h-4 text-slate-500 shrink-0 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                    </svg>
-                                    <div class="min-w-0">
-                                        <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(sub.subNo)}. ${escapeHtml(sub.subTitle)}</div>
-                                        <div class="text-[10px] text-slate-500">${subCheckedCount}/${sub.items.length} diperiksa</div>
-                                    </div>
-                                </button>
-                                <button type="button" onclick="checkAllSub('${sec.sectionCode}', '${sub.subNo}')" class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${subBtnClass}">
-                                    ${subBtnLabel}
-                                </button>
-                            </div>
-                            ${rowsHtml}
-                        </div>
-                    `;
-                });
-
-                if (sectionHtml) {
-                    html += `
-                        <div class="space-y-2">
-                            <div class="px-1 pt-1 flex items-center justify-between">
-                                <h2 class="text-xs font-extrabold tracking-wider uppercase text-blue-900">${escapeHtml(sec.sectionTitle)}</h2>
-                            </div>
-                            ${sectionHtml}
-                        </div>
-                    `;
-                }
-            });
-
-            if (totalMatched === 0) {
-                html = `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-                        <div class="text-sm font-bold text-slate-700">Tidak ada item pemeriksaan yang cocok</div>
-                        <p class="text-xs text-slate-500">Coba ubah kata kunci pencarian atau pilih filter "Semua Bagian".</p>
-                    </div>
-                `;
-            }
-
-            container.innerHTML = html;
-        }
-
-        // =========================================================================
-        // 4. HANDLER EVENT GLOBAL (WINDOW)
-        // =========================================================================
-        window.handleDateChange = function() {
-            const val = document.getElementById('inspectionDate').value;
-            if (!val) return;
-            state.date = val;
-            state.dayData = loadDayData(state.date);
-            renderAll();
-            if (state.gasUrl && state.gasUrl.startsWith('http')) {
-                fetchFromGoogleSheets(true);
-            }
-        };
-
-        window.switchShift = function(shiftNum) {
-            state.shift = String(shiftNum);
-            renderAll();
-        };
-
-        window.handlePersonnelChange = function() {
-            const techEl = document.getElementById('techName');
-            const spvEl = document.getElementById('spvName');
-            state.dayData[state.shift].techName = techEl ? techEl.value : '';
-            state.dayData[state.shift].spvName = spvEl ? spvEl.value : '';
-            if (techEl && techEl.value) techEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            if (spvEl && spvEl.value) spvEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            saveDayData();
-        };
-
-        window.handleSearchInput = function() {
-            const input = document.getElementById('searchInput');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            state.search = input ? input.value : '';
-            if (clearBtn) {
-                if (state.search) clearBtn.classList.remove('hidden');
-                else clearBtn.classList.add('hidden');
-            }
-            renderChecklistItems();
-            updateCheckAllVisibleButtonState();
-        };
-
-        window.clearSearch = function() {
-            const input = document.getElementById('searchInput');
-            if (input) input.value = '';
-            state.search = '';
-            document.getElementById('clearSearchBtn')?.classList.add('hidden');
-            renderChecklistItems();
-            updateCheckAllVisibleButtonState();
-        };
-
-        window.setSectionFilter = function(filterCode) {
-            state.filter = filterCode;
-            renderAll();
-        };
-
-        window.toggleSubCollapse = function(subKey) {
-            state.collapsedSubs[subKey] = !state.collapsedSubs[subKey];
-            renderChecklistItems();
-        };
-
-        window.toggleNormalStatus = function(itemId) {
-            const items = state.dayData[state.shift].items;
-            const current = items[itemId] || { status: '', note: '' };
-            const nextStatus = current.status === '√' ? '' : '√';
-            items[itemId] = { ...current, status: nextStatus };
-            saveDayData();
-            renderAll();
-        };
-
-        window.updateItemStatus = function(itemId, statusVal) {
-            const items = state.dayData[state.shift].items;
-            const current = items[itemId] || { status: '', note: '' };
-            items[itemId] = { ...current, status: statusVal };
-            saveDayData();
-            renderAll();
-        };
-
-        window.updateItemNote = function(itemId, noteVal) {
-            const items = state.dayData[state.shift].items;
-            const current = items[itemId] || { status: '', note: '' };
-            items[itemId] = { ...current, note: noteVal };
-            saveDayData();
-        };
-
-        window.checkAllSub = function(secCode, subNo) {
-            const sec = STARCHLESS_SCHEMA.find(s => s.sectionCode === secCode);
-            if (!sec) return;
-            const sub = sec.subsections.find(sb => sb.subNo === subNo);
-            if (!sub) return;
-
-            const items = state.dayData[state.shift].items;
-            const allChecked = sub.items.every(it => items[it.id] && items[it.id].status);
-
-            if (allChecked) {
-                sub.items.forEach(it => {
-                    if (items[it.id] && items[it.id].status === '√') {
-                        items[it.id].status = '';
-                    }
-                });
-                showToast(`Centang Normal pada ${sub.subTitle} dikosongkan`);
-            } else {
-                sub.items.forEach(it => {
-                    const cur = items[it.id] || { status: '', note: '' };
-                    if (!cur.status) {
-                        items[it.id] = { ...cur, status: '√' };
-                    }
-                });
-                showToast(`Semua item pada ${sub.subTitle} ditandai Normal (√)`);
-            }
-            saveDayData();
-            renderAll();
-        };
-
-        window.checkAllVisible = function() {
-            const visibleItems = getVisibleItems();
-            if (visibleItems.length === 0) return;
-
-            const items = state.dayData[state.shift].items;
-            const allChecked = visibleItems.every(it => items[it.id] && items[it.id].status);
-
-            if (allChecked) {
-                visibleItems.forEach(it => {
-                    if (items[it.id] && items[it.id].status === '√') {
-                        items[it.id].status = '';
-                    }
-                });
-                showToast('Centang Normal pada tampilan ini dikosongkan');
-            } else {
-                visibleItems.forEach(it => {
-                    const cur = items[it.id] || { status: '', note: '' };
-                    if (!cur.status) {
-                        items[it.id] = { ...cur, status: '√' };
-                    }
-                });
-                showToast(`✓ ${visibleItems.length} item ditandai Normal (√)`);
-            }
-            saveDayData();
-            renderAll();
-        };
-
-        window.unlockCurrentShift = function() {
-            state.dayData[state.shift].locked = false;
-            saveDayData();
-            renderAll();
-            showToast(`Checklist Shift ${state.shift} dibuka kembali untuk diedit`);
-        };
-
-        // =========================================================================
-        // 5. SINKRONISASI GOOGLE SPREADSHEET (CODE.GS)
-        // =========================================================================
         window.openSyncModal = function() {
             document.getElementById('gasUrlInput').value = state.gasUrl || '';
             document.getElementById('syncModal').classList.remove('hidden');
@@ -1468,147 +1069,557 @@
             updateSyncBadge();
             closeSyncModal();
             if (url) {
-                showToast('URL Google Sheets disimpan');
-                fetchFromGoogleSheets(false);
+                syncToGoogleSheets();
             } else {
-                showToast('Mode penyimpanan lokal diaktifkan');
-            }
-        };
-
-        window.fetchFromGoogleSheets = async function(silent = false) {
-            if (!state.gasUrl || !state.gasUrl.startsWith('http')) {
-                if (!silent) showToast('⚠️ Tempel URL Web App Google Sheets terlebih dahulu');
-                return;
-            }
-            try {
-                if (!silent) showToast('⏳ Mengambil data dari Google Sheets...');
-                const sep = state.gasUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${state.gasUrl}${sep}action=getDailyChecklist&date=${encodeURIComponent(state.date)}`);
-                const json = await res.json();
-
-                if (json.status === 'success' && json.dayData) {
-                    ['1', '2', '3'].forEach(s => {
-                        if (json.dayData[s]) {
-                            state.dayData[s] = {
-                                techName: json.dayData[s].techName || state.dayData[s].techName || '',
-                                spvName: json.dayData[s].spvName || state.dayData[s].spvName || '',
-                                locked: Boolean(json.dayData[s].locked),
-                                items: json.dayData[s].items || {}
-                            };
-                        }
-                    });
-                    saveDayData();
-                    renderAll();
-                    if (!silent) showToast('✅ Data tanggal ' + state.date + ' berhasil disinkronkan');
-                } else if (!silent) {
-                    showToast('ℹ️ Belum ada data tersimpan di Sheets untuk tanggal ini');
-                }
-            } catch (err) {
-                console.error('Fetch Sheets error:', err);
-                if (!silent) showToast('❌ Gagal terhubung ke Google Sheets');
+                showToast('URL Sheets dihapus, kembali ke mode lokal');
             }
         };
 
         window.syncToGoogleSheets = async function() {
-            const activeObj = state.dayData[state.shift];
+            const activeShiftObj = state.dayData[state.currentShift];
             const techEl = document.getElementById('techName');
             const spvEl = document.getElementById('spvName');
+            const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
 
-            // Validasi Wajib Pilih Teknisi & Supervisor
-            let missing = false;
-            if (!activeObj.techName) {
-                if (techEl) techEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
-                missing = true;
-            }
-            if (!activeObj.spvName) {
-                if (spvEl) spvEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
-                missing = true;
-            }
-            if (missing) {
-                showToast('⚠️ Pilih Nama Teknisi dan Supervisor terlebih dahulu!');
+            // Reset highlight peringatan sebelumnya
+            techEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            spvEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+
+            // Validasi wajib pilih Teknisi dan Supervisor pada Shift aktif
+            if (!activeShiftObj.techName || !activeShiftObj.spvName) {
+                if (!activeShiftObj.techName) {
+                    techEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+                }
+                if (!activeShiftObj.spvName) {
+                    spvEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+                }
+
+                if (!activeShiftObj.techName && !activeShiftObj.spvName) {
+                    showToast(`⚠️ Nama Teknisi dan Supervisor Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    techEl.focus();
+                } else if (!activeShiftObj.techName) {
+                    showToast(`⚠️ Nama Teknisi Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    techEl.focus();
+                } else {
+                    showToast(`⚠️ Nama Supervisor Shift ${roman} wajib dipilih sebelum menyimpan!`);
+                    spvEl.focus();
+                }
                 return;
             }
 
+            saveDayData();
             if (!state.gasUrl || !state.gasUrl.startsWith('http')) {
-                activeObj.locked = true;
-                saveDayData();
-                renderAll();
-                showToast('⚠️ URL Sheets belum diisi — Data disimpan lokal & dikunci');
                 openSyncModal();
+                showToast('Masukkan URL Web App Google Apps Script terlebih dahulu');
                 return;
             }
 
             const btn = document.getElementById('btnSyncBottom');
-            const origHtml = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<span>⏳ Menyimpan...</span>';
-            }
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>Menyimpan...</span>';
 
             try {
-                // Tandai shift aktif terkunci dalam payload yang dikirim
-                activeObj.locked = true;
-                saveDayData();
-
                 const records = [];
-                ['1', '2', '3'].forEach(s => {
-                    const sObj = state.dayData[s];
-                    STARCHLESS_SCHEMA.forEach(sec => {
-                        sec.subsections.forEach(sub => {
-                            sub.items.forEach(item => {
-                                const entry = (sObj.items && sObj.items[item.id]) || {};
-                                if (entry.status || entry.note) {
-                                    records.push({
-                                        date: state.date,
-                                        shift: s,
-                                        techName: sObj.techName || '',
-                                        spvName: sObj.spvName || '',
-                                        section: sec.sectionTitle,
-                                        subTitle: sub.subTitle,
-                                        itemNo: item.no,
-                                        itemName: item.name,
-                                        status: entry.status || '',
-                                        note: entry.note || ''
-                                    });
-                                }
-                            });
+                ['1', '2', '3'].forEach(shift => {
+                    const sData = state.dayData[shift];
+                    CHECKLIST_SCHEMA.forEach(sub => {
+                        sub.items.forEach((item, idx) => {
+                            const entry = sData.items[item.id] || {};
+                            if (entry.status || entry.note || sData.techName) {
+                                records.push({
+                                    date: state.date,
+                                    shift: shift,
+                                    techName: sData.techName || '',
+                                    spvName: sData.spvName || '',
+                                    section: sub.sectionTitle,
+                                    subTitle: sub.subTitle,
+                                    itemNo: idx + 1,
+                                    itemId: item.id,
+                                    itemName: item.name,
+                                    status: entry.status || '',
+                                    note: entry.note || ''
+                                });
+                            }
                         });
                     });
                 });
 
-                const res = await fetch(state.gasUrl, {
+                const payload = {
+                    action: 'saveDailyChecklist',
+                    date: state.date,
+                    dayData: state.dayData,
+                    records: records
+                };
+
+                const response = await fetch(state.gasUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        date: state.date,
-                        dayData: state.dayData,
-                        records: records
-                    })
+                    body: JSON.stringify(payload)
                 });
-                const result = await res.json();
 
+                const result = await response.json();
                 if (result.status === 'success') {
+                    state.dayData[state.currentShift].locked = true;
+                    saveDayData();
                     renderAll();
-                    showToast('✅ Berhasil disimpan ke Google Sheets!');
+                    showToast('✅ Data berhasil disinkronkan ke Google Sheets!');
                 } else {
-                    throw new Error(result.message || 'Respon server gagal');
+                    throw new Error(result.message || 'Gagal menyimpan');
                 }
             } catch (err) {
-                console.error('Sync Sheets error:', err);
-                activeObj.locked = false;
-                saveDayData();
-                renderAll();
-                showToast('❌ Gagal kirim ke Sheets: ' + err.message);
+                console.error(err);
+                showToast('⚠️ Gagal kirim ke Sheets (Data tetap aman di perangkat)');
             } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = origHtml;
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        };
+
+        window.unlockCurrentShift = function() {
+            state.dayData[state.currentShift].locked = false;
+            saveDayData();
+            renderAll();
+            const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
+            showToast(`Mode edit Shift ${roman} dibuka`);
+        };
+
+        window.fetchFromGoogleSheets = async function(silent = false) {
+            if (!state.gasUrl || !state.gasUrl.startsWith('http')) {
+                if (!silent) showToast('Masukkan URL Web App Google Apps Script dulu');
+                return;
+            }
+            if (!silent) showToast('Mengambil data dari Google Sheets...');
+            try {
+                const url = `${state.gasUrl}?action=getDailyChecklist&date=${encodeURIComponent(state.date)}`;
+                const res = await fetch(url);
+                const json = await res.json();
+                if (json.status === 'success' && json.dayData) {
+                    state.dayData = json.dayData;
+                    saveDayData();
+                    renderAll();
+                    if (!silent) {
+                        closeSyncModal();
+                        showToast('✅ Data tanggal ' + state.date + ' berhasil dimuat!');
+                    }
+                } else if (!silent) {
+                    showToast('Belum ada data di Sheets untuk tanggal ini');
                 }
+            } catch (err) {
+                console.error(err);
+                if (!silent) showToast('⚠️ Gagal mengambil data dari Google Sheets');
             }
         };
 
         // =========================================================================
-        // 6. MODAL LEGENDA, REKAP 3 SHIFT, CSV & PRINT PDF A4 FORMAL
+        // 4. UI INTERACTION & RENDERING
+        // =========================================================================
+        window.handleDateChange = function() {
+            state.date = document.getElementById('inspectionDate').value || getTodayStr();
+            state.dayData = loadDayData(state.date);
+            renderAll();
+            if (state.gasUrl && state.gasUrl.startsWith('http')) {
+                fetchFromGoogleSheets(false);
+            }
+        };
+
+        window.switchShift = function(shift) {
+            state.currentShift = shift;
+            renderAll();
+        };
+
+        window.handlePersonnelChange = function() {
+            const techEl = document.getElementById('techName');
+            const spvEl = document.getElementById('spvName');
+            const shiftObj = state.dayData[state.currentShift];
+            shiftObj.techName = techEl.value;
+            shiftObj.spvName = spvEl.value;
+
+            if (shiftObj.techName) {
+                techEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            }
+            if (shiftObj.spvName) {
+                spvEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-400', 'bg-rose-50');
+            }
+            saveDayData();
+        };
+
+        window.setSectionFilter = function(filter) {
+            state.sectionFilter = filter;
+            updateFilterPills();
+            renderChecklist();
+        };
+
+        function getVisibleItems() {
+            const shiftItems = state.dayData[state.currentShift].items;
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const visible = [];
+
+            CHECKLIST_SCHEMA.forEach(sub => {
+                if (state.sectionFilter !== 'ALL' && state.sectionFilter !== 'ISSUES' && sub.section !== state.sectionFilter) {
+                    return;
+                }
+                sub.items.forEach(item => {
+                    const entry = shiftItems[item.id] || { status: '', note: '' };
+                    if (state.sectionFilter === 'ISSUES' && (!entry.status || entry.status === '√')) {
+                        return;
+                    }
+                    if (query) {
+                        const hay = `${sub.sectionTitle} ${sub.subTitle} ${item.name} ${entry.note || ''}`.toLowerCase();
+                        if (!hay.includes(query)) return;
+                    }
+                    visible.push(item);
+                });
+            });
+
+            return visible;
+        }
+
+        function updateGlobalCheckAllButton() {
+            const btn = document.getElementById('btnCheckAllVisible');
+            const iconEl = document.getElementById('btnCheckAllVisibleIcon');
+            const textEl = document.getElementById('btnCheckAllVisibleText');
+            if (!btn || !iconEl || !textEl) return;
+
+            const shiftItems = state.dayData[state.currentShift].items;
+            const visibleItems = getVisibleItems();
+            const isAllChecked = visibleItems.length > 0 && visibleItems.every(it => shiftItems[it.id]?.status === '√');
+
+            if (isAllChecked) {
+                btn.className = 'shrink-0 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1 ring-2 ring-amber-300';
+                iconEl.textContent = '✕';
+                textEl.textContent = 'Batal Semua';
+            } else {
+                btn.className = 'shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1';
+                iconEl.textContent = '√';
+                textEl.textContent = 'Semua Bagian';
+            }
+        }
+
+        window.checkAllVisible = function() {
+            const shiftItems = state.dayData[state.currentShift].items;
+            const visibleItems = getVisibleItems();
+            if (visibleItems.length === 0) {
+                showToast('Tidak ada item checklist pada tampilan ini');
+                return;
+            }
+
+            const isAllChecked = visibleItems.every(it => shiftItems[it.id]?.status === '√');
+            let changedCount = 0;
+
+            if (isAllChecked) {
+                // Tekan kedua kali: kosongkan seluruh centang Normal (√)
+                visibleItems.forEach(item => {
+                    if (shiftItems[item.id]?.status === '√') {
+                        shiftItems[item.id].status = '';
+                        changedCount++;
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                showToast(`✕ Centang pada ${changedCount} item dikosongkan`);
+            } else {
+                // Tekan pertama kali: isi centang Normal (√) untuk semua item yang belum berstatus
+                visibleItems.forEach(item => {
+                    const entry = shiftItems[item.id] || { status: '', note: '' };
+                    if (!entry.status) {
+                        shiftItems[item.id] = { status: '√', note: entry.note || '' };
+                        changedCount++;
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                if (changedCount > 0) {
+                    showToast(`✓ ${changedCount} item ditandai Normal (√)`);
+                } else {
+                    showToast('Semua item pada tampilan ini sudah memiliki status');
+                }
+            }
+        };
+
+        window.toggleSubAccordion = function(subKey) {
+            state.collapsedSubs[subKey] = !state.collapsedSubs[subKey];
+            renderChecklist();
+        };
+
+        window.setItemStatus = function(itemId, status) {
+            const shiftItems = state.dayData[state.currentShift].items;
+            if (!shiftItems[itemId]) shiftItems[itemId] = { status: '', note: '' };
+            shiftItems[itemId].status = (shiftItems[itemId].status === status) ? '' : status;
+            saveDayData();
+            updateStatsAndBadges();
+            renderChecklist();
+        };
+
+        window.setItemNote = function(itemId, noteVal) {
+            const shiftItems = state.dayData[state.currentShift].items;
+            if (!shiftItems[itemId]) shiftItems[itemId] = { status: '', note: '' };
+            shiftItems[itemId].note = noteVal;
+            saveDayData();
+        };
+
+        window.checkAllInSub = function(subIndex) {
+            const sub = CHECKLIST_SCHEMA[subIndex];
+            const shiftItems = state.dayData[state.currentShift].items;
+            const isSubAllChecked = sub.items.length > 0 && sub.items.every(item => shiftItems[item.id]?.status === '√');
+
+            if (isSubAllChecked) {
+                // Tekan kembali: kosongkan centang Normal (√) di sub ini
+                sub.items.forEach(item => {
+                    if (shiftItems[item.id]?.status === '√') {
+                        shiftItems[item.id].status = '';
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                showToast(`✕ Centang pada ${sub.subTitle} dikosongkan`);
+            } else {
+                // Tekan pertama kali: isi centang Normal (√) untuk item kosong di sub ini
+                let count = 0;
+                sub.items.forEach(item => {
+                    if (!shiftItems[item.id]) shiftItems[item.id] = { status: '', note: '' };
+                    if (!shiftItems[item.id].status) {
+                        shiftItems[item.id].status = '√';
+                        count++;
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                if (count > 0) {
+                    showToast(`✓ ${sub.subTitle} ditandai Normal (√)`);
+                } else {
+                    showToast(`Semua item di ${sub.subTitle} sudah terisi`);
+                }
+            }
+        };
+
+        function updateShiftTabs() {
+            const labels = { '1': 'S1', '2': 'S2', '3': 'S3' };
+            const techPlaceholder = document.querySelector('#techName option[value=""]');
+            if (techPlaceholder) techPlaceholder.textContent = `-- Pilih Teknisi (${labels[state.currentShift]}) --`;
+
+            ['1', '2', '3'].forEach(s => {
+                const tab = document.getElementById(`shiftTab-${s}`);
+                if (s === state.currentShift) {
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-blue-900 text-white shadow';
+                } else {
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-white';
+                }
+            });
+        }
+
+        function updateFilterPills() {
+            ['ALL', 'A', 'B', 'C', 'ISSUES'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (!btn) return;
+                if (state.sectionFilter === f) {
+                    btn.className = 'filter-pill whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm bg-blue-800 text-white';
+                } else {
+                    btn.className = 'filter-pill whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+                }
+            });
+        }
+
+        function updateStatsAndBadges() {
+            ['1', '2', '3'].forEach(s => {
+                const items = state.dayData[s].items;
+                const filled = Object.values(items).filter(v => v && v.status).length;
+                const pct = Math.round((filled / TOTAL_ITEMS) * 100);
+                document.getElementById(`shiftBadge-${s}`).textContent = `${pct}%`;
+            });
+
+            const currItems = state.dayData[state.currentShift].items;
+            const currFilled = Object.values(currItems).filter(v => v && v.status).length;
+            const currPct = Math.round((currFilled / TOTAL_ITEMS) * 100);
+
+            const shiftRoman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
+            document.getElementById('progressLabel').textContent = `S${state.currentShift}: ${currFilled}/${TOTAL_ITEMS}`;
+            document.getElementById('progressPercent').textContent = `${currPct}%`;
+            document.getElementById('progressBar').style.width = `${currPct}%`;
+
+            const issues = Object.values(currItems).filter(v => v && v.status && v.status !== '√').length;
+            document.getElementById('issueCountBadge').textContent = issues;
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklistContainer');
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (query) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+
+            const currItems = state.dayData[state.currentShift].items;
+            let html = '';
+            let lastSection = '';
+
+            CHECKLIST_SCHEMA.forEach((sub, subIdx) => {
+                if (state.sectionFilter !== 'ALL' && state.sectionFilter !== 'ISSUES' && sub.section !== state.sectionFilter) {
+                    return;
+                }
+
+                const filteredItems = sub.items.filter(item => {
+                    const entry = currItems[item.id] || {};
+                    if (state.sectionFilter === 'ISSUES') {
+                        if (!entry.status || entry.status === '√') return false;
+                    }
+                    if (query) {
+                        const hay = `${sub.sectionTitle} ${sub.subTitle} ${item.name} ${entry.note || ''}`.toLowerCase();
+                        return hay.includes(query);
+                    }
+                    return true;
+                });
+
+                if (filteredItems.length === 0) return;
+
+                if (sub.section !== lastSection) {
+                    lastSection = sub.section;
+                    html += `
+                        <div class="pt-2 pb-0.5 px-1">
+                            <span class="inline-block bg-blue-900 text-white text-xs font-extrabold tracking-wide px-3 py-1 rounded-lg shadow-sm">
+                                ${escapeHtml(sub.sectionTitle)}
+                            </span>
+                        </div>
+                    `;
+                }
+
+                const subKey = `${sub.section}_${subIdx}`;
+                const isCollapsed = !!state.collapsedSubs[subKey] && !query;
+                const subFilledCount = sub.items.filter(it => currItems[it.id]?.status).length;
+                const isSubAllNormal = sub.items.length > 0 && sub.items.every(it => currItems[it.id]?.status === '√');
+
+                html += `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <button type="button" onclick="toggleSubAccordion('${subKey}')" class="flex-1 text-left flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-800 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtml(sub.subNo)}</span>
+                                <div class="truncate">
+                                    <div class="font-bold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(sub.subTitle)}</div>
+                                    <div class="text-[11px] text-slate-500">${subFilledCount} / ${sub.items.length} terisi</div>
+                                </div>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="checkAllInSub(${subIdx})" class="${isSubAllNormal ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white border-emerald-600 shadow-sm' : 'bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-700 border-emerald-200'} border text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">
+                                    ${isSubAllNormal ? '✓ Tercentang' : '√ Semua'}
+                                </button>
+                                <button type="button" onclick="toggleSubAccordion('${subKey}')" class="p-1.5 text-slate-400 hover:text-slate-600">
+                                    <svg class="w-4 h-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="${isCollapsed ? 'hidden' : 'divide-y divide-slate-100'}">
+                            ${filteredItems.map((item, iIdx) => {
+                                const entry = currItems[item.id] || { status: '', note: '' };
+                                const isNormal = entry.status === '√';
+                                const hasAction = entry.status && entry.status !== '√';
+                                const optionsHtml = STATUS_CODES.map(sc =>
+                                    `<option value="${sc.code}" ${entry.status === sc.code ? 'selected' : ''}>${sc.label}</option>`
+                                ).join('');
+
+                                return `
+                                    <div class="p-3 ${isNormal ? 'bg-emerald-50/30' : hasAction ? 'bg-amber-50/40' : 'bg-white'} transition">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="text-[11px] font-mono text-slate-400">${iIdx + 1}.</span>
+                                                    <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${escapeHtml(item.name)}</span>
+                                                </div>
+                                                ${item.isParameter ? `<span class="inline-block mt-1 text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded">Input Parameter / Nilai</span>` : ''}
+                                            </div>
+
+                                            <!-- Quick Controls -->
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <button type="button" onclick="setItemStatus('${item.id}', '√')" class="status-btn w-10 h-9 rounded-xl font-extrabold text-sm border transition flex items-center justify-center ${isNormal ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700'}">
+                                                    √
+                                                </button>
+                                                <select onchange="setItemStatus('${item.id}', this.value)" class="h-9 px-2 rounded-xl text-xs font-bold border focus:outline-none focus:ring-2 focus:ring-blue-500 ${hasAction ? 'bg-amber-100 text-amber-900 border-amber-400' : 'bg-slate-50 text-slate-700 border-slate-300'}">
+                                                    <option value="">Kode...</option>
+                                                    ${optionsHtml}
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Note / Parameter Input -->
+                                        <div class="mt-2">
+                                            <input type="text" value="${escapeHtml(entry.note || '')}" oninput="setItemNote('${item.id}', this.value)" placeholder="${escapeHtml(item.placeholder || 'Catatan / nilai pengukuran (opsional)...')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50/80 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (!html) {
+                html = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+                        <p class="text-sm font-semibold text-slate-600">Tidak ada item checklist yang sesuai filter/pencarian.</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            updateGlobalCheckAllButton();
+        }
+
+        function renderAll() {
+            document.getElementById('inspectionDate').value = state.date;
+            const shiftObj = state.dayData[state.currentShift];
+            const isLocked = !!shiftObj.locked;
+
+            const techEl = document.getElementById('techName');
+            const spvEl = document.getElementById('spvName');
+            techEl.value = shiftObj.techName || '';
+            spvEl.value = shiftObj.spvName || '';
+            techEl.disabled = isLocked;
+            spvEl.disabled = isLocked;
+
+            const lockedCard = document.getElementById('shiftLockedCard');
+            const checklistContainer = document.getElementById('checklistContainer');
+            const searchBarSection = document.getElementById('searchFilterSection');
+
+            if (isLocked) {
+                const roman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
+                const filledCount = Object.values(shiftObj.items).filter(v => v && v.status).length;
+                document.getElementById('lockedShiftTitle').textContent = `Checklist Shift ${roman} Tersimpan`;
+                document.getElementById('lockedShiftSubtitle').textContent = `Teknisi: ${shiftObj.techName || '-'} • Terisi ${filledCount}/${TOTAL_ITEMS} item. Klik tombol di bawah untuk mengubah data.`;
+                lockedCard.classList.remove('hidden');
+                checklistContainer.classList.add('hidden');
+                if (searchBarSection) searchBarSection.classList.add('hidden');
+            } else {
+                lockedCard.classList.add('hidden');
+                checklistContainer.classList.remove('hidden');
+                if (searchBarSection) searchBarSection.classList.remove('hidden');
+            }
+
+            updateSyncBadge();
+            updateShiftTabs();
+            updateFilterPills();
+            updateStatsAndBadges();
+            if (!isLocked) {
+                renderChecklist();
+            }
+        }
+
+        // =========================================================================
+        // 5. MODALS & RECAP
         // =========================================================================
         window.openLegendModal = function() {
             document.getElementById('legendModal').classList.remove('hidden');
@@ -1618,75 +1629,76 @@
         };
 
         window.openRecapModal = function() {
-            document.getElementById('recapDateLabel').textContent = `Tanggal Pemeriksaan: ${state.date}`;
+            document.getElementById('recapDateLabel').textContent = `Tanggal: ${formatFullDayDateIndo(state.date)}`;
             const content = document.getElementById('recapContent');
 
-            let summaryCards = '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">';
-            ['1', '2', '3'].forEach(s => {
+            const summaryCards = ['1', '2', '3'].map(s => {
                 const sObj = state.dayData[s];
-                const entries = Object.values(sObj.items || {});
-                const filled = entries.filter(e => e && e.status).length;
-                const issues = entries.filter(e => e && e.status && e.status !== '√').length;
+                const totalFilled = Object.values(sObj.items).filter(v => v && v.status).length;
+                const issues = Object.values(sObj.items).filter(v => v && v.status && v.status !== '√').length;
                 const roman = s === '1' ? 'I' : s === '2' ? 'II' : 'III';
-
-                summaryCards += `
-                    <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50 space-y-1">
+                return `
+                    <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-blue-900">SHIFT ${roman} (${s})</span>
-                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${filled > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${filled}/${TOTAL_ITEMS}</span>
+                            <span class="font-extrabold text-xs text-blue-900">SHIFT ${roman}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${totalFilled === TOTAL_ITEMS ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
+                                ${totalFilled}/${TOTAL_ITEMS}
+                            </span>
                         </div>
-                        <div class="text-xs text-slate-700">Teknisi: <b>${escapeHtml(sObj.techName || '-')}</b></div>
-                        <div class="text-xs text-slate-700">SPV: <b>${escapeHtml(sObj.spvName || '-')}</b></div>
-                        <div class="text-[11px] ${issues > 0 ? 'text-amber-600 font-bold' : 'text-slate-500'}">Temuan Non-Normal: ${issues} item</div>
+                        <div class="mt-2 text-xs space-y-0.5">
+                            <div><span class="text-slate-500">Teknisi:</span> <strong>${escapeHtml(sObj.techName || '-')}</strong></div>
+                            <div><span class="text-slate-500">SPV:</span> <strong>${escapeHtml(sObj.spvName || '-')}</strong></div>
+                            <div><span class="text-slate-500">Temuan/Tindakan:</span> <strong class="${issues > 0 ? 'text-amber-600' : 'text-emerald-600'}">${issues} item</strong></div>
+                        </div>
                     </div>
                 `;
-            });
-            summaryCards += '</div>';
+            }).join('');
 
-            let tableHtml = `
-                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-800 text-white">
-                                <th class="p-2 border-r border-slate-700">Sub / Item Pemeriksaan</th>
-                                <th class="p-2 text-center border-r border-slate-700 w-12">S1</th>
-                                <th class="p-2 text-center border-r border-slate-700 w-12">S2</th>
-                                <th class="p-2 text-center border-r border-slate-700 w-12">S3</th>
-                                <th class="p-2">Catatan / Parameter</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200">
-            `;
-
-            STARCHLESS_SCHEMA.forEach(sec => {
-                tableHtml += `<tr class="bg-blue-50 font-extrabold text-blue-950"><td colspan="5" class="p-2">${escapeHtml(sec.sectionTitle)}</td></tr>`;
-                sec.subsections.forEach(sub => {
-                    tableHtml += `<tr class="bg-slate-100 font-bold text-slate-700"><td colspan="5" class="px-2 py-1.5 text-[11px]">${escapeHtml(sub.subNo)}. ${escapeHtml(sub.subTitle)}</td></tr>`;
-                    sub.items.forEach(item => {
-                        const e1 = state.dayData['1'].items[item.id] || {};
-                        const e2 = state.dayData['2'].items[item.id] || {};
-                        const e3 = state.dayData['3'].items[item.id] || {};
-                        const notes = [
-                            e1.note ? `S1: ${e1.note}` : '',
-                            e2.note ? `S2: ${e2.note}` : '',
-                            e3.note ? `S3: ${e3.note}` : ''
-                        ].filter(Boolean).join(' | ');
-
-                        tableHtml += `
-                            <tr class="hover:bg-slate-50">
-                                <td class="p-2 border-r border-slate-200"><span class="text-slate-400 font-mono mr-1">${escapeHtml(item.no)}.</span>${escapeHtml(item.name)}</td>
-                                <td class="p-2 text-center font-bold border-r border-slate-200 ${e1.status && e1.status !== '√' ? 'text-amber-600 bg-amber-50' : 'text-emerald-700'}">${escapeHtml(e1.status || '-')}</td>
-                                <td class="p-2 text-center font-bold border-r border-slate-200 ${e2.status && e2.status !== '√' ? 'text-amber-600 bg-amber-50' : 'text-emerald-700'}">${escapeHtml(e2.status || '-')}</td>
-                                <td class="p-2 text-center font-bold border-r border-slate-200 ${e3.status && e3.status !== '√' ? 'text-amber-600 bg-amber-50' : 'text-emerald-700'}">${escapeHtml(e3.status || '-')}</td>
-                                <td class="p-2 text-slate-600 text-[11px]">${escapeHtml(notes || '-')}</td>
+            let findingsRows = '';
+            CHECKLIST_SCHEMA.forEach(sub => {
+                sub.items.forEach(item => {
+                    const d1 = state.dayData['1'].items[item.id] || {};
+                    const d2 = state.dayData['2'].items[item.id] || {};
+                    const d3 = state.dayData['3'].items[item.id] || {};
+                    const hasIssue = (d1.status && d1.status !== '√') || (d2.status && d2.status !== '√') || (d3.status && d3.status !== '√');
+                    const hasNote = d1.note || d2.note || d3.note;
+                    if (hasIssue || hasNote) {
+                        findingsRows += `
+                            <tr class="border-b border-slate-200 text-xs">
+                                <td class="p-2 font-semibold text-slate-800">${escapeHtml(sub.subTitle)} - ${escapeHtml(item.name)}</td>
+                                <td class="p-2 text-center font-bold">${escapeHtml(d1.status || '-')}</td>
+                                <td class="p-2 text-center font-bold">${escapeHtml(d2.status || '-')}</td>
+                                <td class="p-2 text-center font-bold">${escapeHtml(d3.status || '-')}</td>
+                                <td class="p-2 text-slate-600">${[d1.note ? 'S1:' + d1.note : '', d2.note ? 'S2:' + d2.note : '', d3.note ? 'S3:' + d3.note : ''].filter(Boolean).join(' | ')}</td>
                             </tr>
                         `;
-                    });
+                    }
                 });
             });
 
-            tableHtml += '</tbody></table></div>';
-            content.innerHTML = summaryCards + tableHtml;
+            content.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">${summaryCards}</div>
+                <div>
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">Ringkasan Temuan & Parameter Tercatat</h4>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-100 text-[11px] font-bold text-slate-700 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-2">Mesin / Item</th>
+                                    <th class="p-2 text-center">S1</th>
+                                    <th class="p-2 text-center">S2</th>
+                                    <th class="p-2 text-center">S3</th>
+                                    <th class="p-2">Keterangan / Nilai</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${findingsRows || '<tr><td colspan="5" class="p-4 text-center text-xs text-slate-500">Belum ada temuan khusus atau catatan parameter hari ini.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
             document.getElementById('recapModal').classList.remove('hidden');
         };
 
@@ -1695,16 +1707,16 @@
         };
 
         window.confirmResetShift = function() {
-            document.getElementById('confirmTitle').textContent = `Reset Data Shift ${state.shift}?`;
-            document.getElementById('confirmMessage').textContent = `Seluruh checklist pada Shift ${state.shift} tanggal ${state.date} akan dikosongkan.`;
-            const btn = document.getElementById('confirmActionBtn');
-            btn.onclick = () => {
-                state.dayData[state.shift] = { techName: '', spvName: '', locked: false, items: {} };
+            const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
+            document.getElementById('confirmTitle').textContent = `Reset Data Shift ${roman}?`;
+            document.getElementById('confirmMessage').textContent = `Seluruh checklist dan nama teknisi pada Shift ${roman} tanggal ${state.date} akan dikosongkan.`;
+            document.getElementById('confirmActionBtn').onclick = function() {
+                state.dayData[state.currentShift] = { techName: '', spvName: '', locked: false, items: {} };
                 saveDayData();
                 closeConfirmDialog();
                 closeRecapModal();
                 renderAll();
-                showToast(`Data Shift ${state.shift} berhasil direset`);
+                showToast(`Data Shift ${roman} berhasil direset`);
             };
             document.getElementById('confirmDialog').classList.remove('hidden');
         };
@@ -1713,248 +1725,333 @@
             document.getElementById('confirmDialog').classList.add('hidden');
         };
 
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        // =========================================================================
+        // 6. EXPORT CSV & PRINT / SAVE PDF (FORMAL A4 LAYOUT)
+        // =========================================================================
         window.exportToCSV = function() {
             const rows = [
-                ['Tanggal', 'Bagian', 'Sub_Mesin', 'No', 'Item_Pemeriksaan', 'Shift_1', 'Shift_2', 'Shift_3', 'Teknisi_S1', 'Teknisi_S2', 'Teknisi_S3', 'Keterangan']
+                ['PT. YUPI INDO JELLY GUM Tbk. - DEPT. TEKNIK'],
+                ['LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS'],
+                ['Form No: F 12/YIJG-T-01', `Tanggal: ${state.date}`],
+                [
+                    'Shift I Teknisi:', state.dayData['1'].techName || '-', 'SPV:', state.dayData['1'].spvName || '-',
+                    'Shift II Teknisi:', state.dayData['2'].techName || '-', 'SPV:', state.dayData['2'].spvName || '-',
+                    'Shift III Teknisi:', state.dayData['3'].techName || '-', 'SPV:', state.dayData['3'].spvName || '-'
+                ],
+                [],
+                ['Bagian', 'Sub Bagian', 'No', 'Item Pemeriksaan', 'Shift I Status', 'Shift I Ket/Nilai', 'Shift II Status', 'Shift II Ket/Nilai', 'Shift III Status', 'Shift III Ket/Nilai']
             ];
-            STARCHLESS_SCHEMA.forEach(sec => {
-                sec.subsections.forEach(sub => {
-                    sub.items.forEach(item => {
-                        const e1 = state.dayData['1'].items[item.id] || {};
-                        const e2 = state.dayData['2'].items[item.id] || {};
-                        const e3 = state.dayData['3'].items[item.id] || {};
-                        const notes = [
-                            e1.note ? `S1:${e1.note}` : '',
-                            e2.note ? `S2:${e2.note}` : '',
-                            e3.note ? `S3:${e3.note}` : ''
-                        ].filter(Boolean).join(' ; ');
 
-                        rows.push([
-                            state.date,
-                            sec.sectionTitle,
-                            sub.subTitle,
-                            item.no,
-                            item.name,
-                            e1.status || '',
-                            e2.status || '',
-                            e3.status || '',
-                            state.dayData['1'].techName || '',
-                            state.dayData['2'].techName || '',
-                            state.dayData['3'].techName || '',
-                            notes
-                        ]);
-                    });
+            CHECKLIST_SCHEMA.forEach(sub => {
+                sub.items.forEach((item, idx) => {
+                    const d1 = state.dayData['1'].items[item.id] || {};
+                    const d2 = state.dayData['2'].items[item.id] || {};
+                    const d3 = state.dayData['3'].items[item.id] || {};
+                    rows.push([
+                        sub.sectionTitle,
+                        sub.subTitle,
+                        idx + 1,
+                        item.name,
+                        d1.status || '',
+                        d1.note || '',
+                        d2.status || '',
+                        d2.note || '',
+                        d3.status || '',
+                        d3.note || ''
+                    ]);
                 });
             });
 
-            const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const csvContent = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Checklist_Starchless_${state.date}.csv`;
-            a.click();
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Checklist_Starchless_YIJG_${state.date}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
             URL.revokeObjectURL(url);
+            showToast('File CSV/Excel berhasil diunduh');
         };
 
         window.printReport = function() {
             try {
-                const printContainer = document.getElementById('printDocument');
-                if (!printContainer) return;
+                const printEl = document.getElementById('printDocument');
+                if (!printEl) return;
 
-                const days = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', "JUM'AT", 'SABTU'];
-                const dObj = new Date(state.date + 'T00:00:00');
-                const dayName = !isNaN(dObj.getTime()) ? days[dObj.getDay()] : '-';
+                const formattedDayDate = formatFullDayDateIndo(state.date);
+                let tableRowsHtml = '';
+                let lastSection = '';
 
-                let bodyRows = '';
-                STARCHLESS_SCHEMA.forEach(sec => {
-                    bodyRows += `
-                        <tr style="background-color:#dbeafe; font-weight:bold;">
-                            <td colspan="6">${escapeHtml(sec.sectionTitle)}</td>
-                        </tr>
-                    `;
-                    sec.subsections.forEach(sub => {
-                        bodyRows += `
-                            <tr style="background-color:#f1f5f9; font-weight:bold;">
-                                <td style="text-align:center;">${escapeHtml(sub.subNo)}</td>
-                                <td colspan="5">${escapeHtml(sub.subTitle)}</td>
+                CHECKLIST_SCHEMA.forEach(sub => {
+                    if (sub.section !== lastSection) {
+                        lastSection = sub.section;
+                        tableRowsHtml += `
+                            <tr style="background-color: #dbeafe;">
+                                <td colspan="6" style="font-weight: 800; font-size: 9pt; padding: 4px 6px; letter-spacing: 0.3px;">
+                                    ${escapeHtml(sub.sectionTitle)}
+                                </td>
                             </tr>
                         `;
-                        sub.items.forEach(item => {
-                            const e1 = state.dayData['1'].items[item.id] || {};
-                            const e2 = state.dayData['2'].items[item.id] || {};
-                            const e3 = state.dayData['3'].items[item.id] || {};
-                            const notes = [
-                                e1.note ? `I: ${e1.note}` : '',
-                                e2.note ? `II: ${e2.note}` : '',
-                                e3.note ? `III: ${e3.note}` : ''
-                            ].filter(Boolean).join(' | ');
+                    }
 
-                            bodyRows += `
-                                <tr>
-                                    <td style="text-align:center;">${escapeHtml(item.no)}</td>
-                                    <td>${escapeHtml(item.name)}</td>
-                                    <td style="text-align:center; font-weight:bold;">${escapeHtml(e1.status || '')}</td>
-                                    <td style="text-align:center; font-weight:bold;">${escapeHtml(e2.status || '')}</td>
-                                    <td style="text-align:center; font-weight:bold;">${escapeHtml(e3.status || '')}</td>
-                                    <td>${escapeHtml(notes)}</td>
-                                </tr>
-                            `;
-                        });
+                    tableRowsHtml += `
+                        <tr style="background-color: #f1f5f9;">
+                            <td colspan="6" style="font-weight: 700; font-size: 8.5pt; padding: 3px 6px;">
+                                ${escapeHtml(sub.subTitle)}
+                            </td>
+                        </tr>
+                    `;
+
+                    sub.items.forEach((item, idx) => {
+                        const d1 = state.dayData['1'].items[item.id] || {};
+                        const d2 = state.dayData['2'].items[item.id] || {};
+                        const d3 = state.dayData['3'].items[item.id] || {};
+
+                        const notesArr = [];
+                        if (d1.note) notesArr.push(`S1: ${escapeHtml(d1.note)}`);
+                        if (d2.note) notesArr.push(`S2: ${escapeHtml(d2.note)}`);
+                        if (d3.note) notesArr.push(`S3: ${escapeHtml(d3.note)}`);
+                        const combinedNotes = notesArr.join(' | ');
+
+                        tableRowsHtml += `
+                            <tr>
+                                <td style="text-align: center;">${idx + 1}</td>
+                                <td style="font-weight: ${item.isParameter ? '600' : '400'};">${escapeHtml(item.name)}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d1.status || '')}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d2.status || '')}</td>
+                                <td style="text-align: center; font-weight: 700;">${escapeHtml(d3.status || '')}</td>
+                                <td style="font-size: 7.5pt;">${combinedNotes}</td>
+                            </tr>
+                        `;
                     });
                 });
 
-                printContainer.innerHTML = `
+                printEl.innerHTML = `
+                    <!-- Kop Surat & Header Form -->
                     <table class="print-header-table">
                         <colgroup>
-                            <col style="width:18%;">
-                            <col style="width:52%;">
-                            <col style="width:30%;">
+                            <col style="width: 15%;">
+                            <col style="width: 55%;">
+                            <col style="width: 30%;">
                         </colgroup>
                         <tr>
-                            <td style="text-align:center;">
-                                <div style="font-weight:900; font-size:15pt; letter-spacing:0.5px;">
-                                    <span style="color:#dc2626;">Y</span><span style="color:#eab308;">u</span><span style="color:#16a34a;">p</span><span style="color:#0284c7;">i</span>
+                            <td style="text-align: center; padding: 5px;">
+                                <svg width="84" height="46" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;" aria-label="Logo Yupi">
+                                    <defs>
+                                        <radialGradient id="printYupiRed" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#ff6b5b"/>
+                                            <stop offset="45%" stop-color="#e11d1d"/>
+                                            <stop offset="100%" stop-color="#991b1b"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiYellow" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#fef08a"/>
+                                            <stop offset="50%" stop-color="#facc15"/>
+                                            <stop offset="100%" stop-color="#ca8a04"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiGreen" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#4ade80"/>
+                                            <stop offset="50%" stop-color="#16a34a"/>
+                                            <stop offset="100%" stop-color="#14532d"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiBlue" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#7dd3fc"/>
+                                            <stop offset="50%" stop-color="#0284c7"/>
+                                            <stop offset="100%" stop-color="#0369a1"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <g stroke="#cbd5e1" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <g stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="url(#printYupiRed)"/>
+                                    <ellipse cx="26" cy="30" rx="3.2" ry="6" transform="rotate(-22 26 30)" fill="#ffffff" opacity="0.65"/>
+                                    <ellipse cx="56" cy="29" rx="3" ry="5.5" transform="rotate(22 56 29)" fill="#ffffff" opacity="0.6"/>
+                                    <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="url(#printYupiYellow)"/>
+                                    <ellipse cx="73" cy="51" rx="2.5" ry="6" fill="#ffffff" opacity="0.7"/>
+                                    <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="url(#printYupiGreen)"/>
+                                    <circle cx="137" cy="62" r="7.5" fill="#ffffff"/>
+                                    <ellipse cx="121" cy="50" rx="2.5" ry="6.5" fill="#ffffff" opacity="0.6"/>
+                                    <ellipse cx="177" cy="27" rx="10" ry="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="174" cy="24" rx="3.5" ry="2.2" transform="rotate(-20 174 24)" fill="#ffffff" opacity="0.75"/>
+                                    <rect x="168" y="42" width="18" height="45" rx="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="173" cy="52" rx="2.5" ry="7" fill="#ffffff" opacity="0.65"/>
+                                </svg>
+                                <div style="font-size: 6pt; font-weight: 700; color: #1e293b; margin-top: 1px;">PT. YIJG Tbk.</div>
+                            </td>
+                            <td style="text-align: left; padding: 5px 8px;">
+                                <div style="font-size: 10.5pt; font-weight: 800; letter-spacing: 0.2px;">PT. YUPI INDO JELLY GUM Tbk.</div>
+                                <div style="font-size: 8.5pt; font-weight: 700; margin-top: 1px;">Teknik Proses</div>
+                                <div style="font-size: 9pt; font-weight: 800; margin-top: 3px; text-transform: uppercase;">
+                                    LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS
                                 </div>
                             </td>
-                            <td style="text-align:center;">
-                                <div style="font-weight:bold; font-size:10pt;">PT. YUPI INDO JELLY GUM Tbk.</div>
-                                <div style="font-weight:bold; font-size:8.5pt;">DEPT. TEKNIK PROSES</div>
-                                <div style="font-weight:bold; font-size:9pt; margin-top:2px;">LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS</div>
-                            </td>
-                            <td style="font-size:8pt;">
-                                <div><b>FORM NO :</b> F 12/YIJG-T-01</div>
-                                <div><b>HARI / TGL :</b> ${dayName} / ${escapeHtml(state.date)}</div>
-                                <div><b>NO :</b> ............................</div>
+                            <td style="padding: 0; vertical-align: top;">
+                                <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7.5pt;">
+                                    <tr>
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 5px; font-weight: 700;">
+                                            FORM NO : F 12/YIJG-T-01
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 4px 5px; font-weight: 600;">
+                                            NO : ..............................
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: none !important; padding: 4px 5px; font-weight: 700;">
+                                            Hari / Tgl : ${escapeHtml(formattedDayDate)}
+                                        </td>
+                                    </tr>
+                                </table>
                             </td>
                         </tr>
                     </table>
 
+                    <!-- Tabel Utama Checklist -->
                     <table class="print-table">
                         <colgroup>
-                            <col style="width:6%;">
-                            <col style="width:38%;">
-                            <col style="width:7%;">
-                            <col style="width:7%;">
-                            <col style="width:7%;">
-                            <col style="width:35%;">
+                            <col style="width: 5%;">
+                            <col style="width: 45%;">
+                            <col style="width: 6%;">
+                            <col style="width: 6%;">
+                            <col style="width: 6%;">
+                            <col style="width: 32%;">
                         </colgroup>
                         <thead>
-                            <tr style="background-color:#e2e8f0; font-weight:bold; text-align:center;">
-                                <th rowspan="2">NO</th>
-                                <th rowspan="2">BAGIAN / ITEM PEMERIKSAAN</th>
-                                <th colspan="3">SHIFT</th>
-                                <th rowspan="2">KETERANGAN / PARAMETER</th>
+                            <tr style="background-color: #e2e8f0;">
+                                <th rowspan="2" style="text-align: center;">NO</th>
+                                <th rowspan="2" style="text-align: center;">BAGIAN MESIN / ITEM YANG DIPERIKSA</th>
+                                <th colspan="3" style="text-align: center;">SHIFT</th>
+                                <th rowspan="2" style="text-align: center;">KETERANGAN / PARAMETER</th>
                             </tr>
-                            <tr style="background-color:#e2e8f0; font-weight:bold; text-align:center;">
-                                <th>I</th>
-                                <th>II</th>
-                                <th>III</th>
+                            <tr style="background-color: #e2e8f0;">
+                                <th style="text-align: center;">I</th>
+                                <th style="text-align: center;">II</th>
+                                <th style="text-align: center;">III</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${bodyRows}
+                            ${tableRowsHtml}
                         </tbody>
                     </table>
 
+                    <!-- Kotak Legenda Kode -->
+                    <table class="print-sign-table" style="margin-top: 6px; font-size: 7.5pt;">
+                        <tr>
+                            <td style="text-align: left; background-color: #f8fafc; padding: 4px 6px;">
+                                <strong>KETERANGAN KODE :</strong>
+                                &nbsp; <strong>√</strong> = Normal
+                                &nbsp;|&nbsp; <strong>L</strong> = Lubrikasi
+                                &nbsp;|&nbsp; <strong>P</strong> = Pengencangan
+                                &nbsp;|&nbsp; <strong>C</strong> = Cleaning
+                                &nbsp;|&nbsp; <strong>X</strong> = L + P + C
+                                &nbsp;|&nbsp; <strong>W</strong> = Warning
+                                &nbsp;|&nbsp; <strong>HT</strong> = High Torque
+                                &nbsp;|&nbsp; <strong>R</strong> = Refill
+                                &nbsp;|&nbsp; <strong>S</strong> = Setting
+                                &nbsp;|&nbsp; <strong>CH</strong> = Change
+                                &nbsp;|&nbsp; <strong>SR</strong> = Service
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Tabel Tanda Tangan Teknisi & SPV -->
                     <table class="print-sign-table">
                         <colgroup>
-                            <col style="width:46%;">
-                            <col style="width:18%;">
-                            <col style="width:18%;">
-                            <col style="width:18%;">
+                            <col style="width: 16.66%;">
+                            <col style="width: 16.66%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
+                            <col style="width: 16.67%;">
                         </colgroup>
-                        <tr>
-                            <td rowspan="4" style="text-align:left; vertical-align:top; font-size:7.2pt; line-height:1.35;">
-                                <b>KETERANGAN KODE :</b><br>
-                                <b>√</b> : Normal &nbsp;|&nbsp; <b>L</b> : Lubrikasi &nbsp;|&nbsp; <b>P</b> : Pengencangan &nbsp;|&nbsp; <b>C</b> : Cleaning<br>
-                                <b>X</b> : Lubrikasi, Pengencangan, Cleaning &nbsp;|&nbsp; <b>W</b> : Warning &nbsp;|&nbsp; <b>HT</b> : High Torque<br>
-                                <b>R</b> : Refill &nbsp;|&nbsp; <b>S</b> : Setting &nbsp;|&nbsp; <b>CH</b> : Change &nbsp;|&nbsp; <b>SR</b> : Service
-                            </td>
-                            <th style="background-color:#f1f5f9;">JABATAN</th>
-                            <th style="background-color:#f1f5f9;">SHIFT I</th>
-                            <th style="background-color:#f1f5f9;">SHIFT II / III</th>
-                        </tr>
-                        <tr>
-                            <td><b>TEKNISI</b></td>
-                            <td style="height:26px;">${escapeHtml(state.dayData['1'].techName || '')}</td>
-                            <td style="height:26px;">S2: ${escapeHtml(state.dayData['2'].techName || '-')}<br>S3: ${escapeHtml(state.dayData['3'].techName || '-')}</td>
-                        </tr>
-                        <tr>
-                            <td><b>SUPERVISOR</b></td>
-                            <td style="height:26px;">${escapeHtml(state.dayData['1'].spvName || '')}</td>
-                            <td style="height:26px;">S2: ${escapeHtml(state.dayData['2'].spvName || '-')}<br>S3: ${escapeHtml(state.dayData['3'].spvName || '-')}</td>
-                        </tr>
+                        <thead>
+                            <tr style="background-color: #e2e8f0;">
+                                <th colspan="2">SHIFT I</th>
+                                <th colspan="2">SHIFT II</th>
+                                <th colspan="2">SHIFT III</th>
+                            </tr>
+                            <tr style="background-color: #f8fafc;">
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
+                                <th>Dibuat Oleh (Teknisi)</th>
+                                <th>Diperiksa Oleh (SPV)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                                <td style="height: 42px;"></td>
+                            </tr>
+                            <tr style="font-weight: 700;">
+                                <td>( ${escapeHtml(state.dayData['1'].techName || '....................')} )</td>
+                                <td>( ${escapeHtml(state.dayData['1'].spvName || '....................')} )</td>
+                                <td>( ${escapeHtml(state.dayData['2'].techName || '....................')} )</td>
+                                <td>( ${escapeHtml(state.dayData['2'].spvName || '....................')} )</td>
+                                <td>( ${escapeHtml(state.dayData['3'].techName || '....................')} )</td>
+                                <td>( ${escapeHtml(state.dayData['3'].spvName || '....................')} )</td>
+                            </tr>
+                        </tbody>
                     </table>
                 `;
 
-                window.print();
-            } catch (e) {
-                console.error('Print error:', e);
-                showToast('Gagal membuka pratinjau cetak');
-            }
-        };
-
-        // =========================================================================
-        // 7. PWA INSTALLATION & SERVICE WORKER
-        // =========================================================================
-        let deferredInstallPrompt = null;
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const installBtn = document.getElementById('btnInstallApp');
-            if (installBtn) installBtn.classList.remove('hidden');
-        });
-
-        window.promptInstallApp = async function() {
-            if (!deferredInstallPrompt) {
-                showToast('Gunakan menu browser "Add to Home Screen / Install App"');
-                return;
-            }
-            deferredInstallPrompt.prompt();
-            const { outcome } = await deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') {
-                const installBtn = document.getElementById('btnInstallApp');
-                if (installBtn) installBtn.classList.add('hidden');
-            }
-            deferredInstallPrompt = null;
-        };
-
-        window.addEventListener('appinstalled', () => {
-            const installBtn = document.getElementById('btnInstallApp');
-            if (installBtn) installBtn.classList.add('hidden');
-            showToast('✅ Aplikasi berhasil diinstal ke layar utama!');
-        });
-
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.warn('ServiceWorker registration skipped:', err);
-                });
-            });
-        }
-
-        // =========================================================================
-        // 8. INISIALISASI APLIKASI SAAT HALAMAN SIAP
-        // =========================================================================
-        function initApp() {
-            try {
-                state.dayData = loadDayData(state.date);
-                renderAll();
-                if (state.gasUrl && state.gasUrl.startsWith('http')) {
-                    fetchFromGoogleSheets(true);
-                }
+                closeRecapModal();
+                showToast('Pilih "Save as PDF" pada tujuan printer untuk menyimpan PDF');
+                setTimeout(() => {
+                    window.print();
+                }, 200);
             } catch (err) {
-                console.error('Init error:', err);
+                console.error('Error cetak PDF:', err);
+                showToast('Gagal menyiapkan dokumen cetak');
             }
+        };
+
+        function formatFullDayDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${days[dateObj.getDay()]}, ${String(d).padStart(2, '0')} ${months[m - 1]} ${y}`;
         }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initApp);
-        } else {
-            initApp();
-        }
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            state.dayData = loadDayData(state.date);
+            renderAll();
+            // Otomatis tarik data hari ini dari Google Sheets jika URL sudah dikonfigurasi
+            if (state.gasUrl && state.gasUrl.startsWith('http')) {
+                fetchFromGoogleSheets(true);
+            }
+        });
     </script>
 </body>
 </html>
