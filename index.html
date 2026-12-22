@@ -273,9 +273,9 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                         </button>
                     </div>
-                    <button type="button" onclick="checkAllVisible()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1" title="Tandai semua item kosong sebagai Normal (√)">
-                        <span>√</span>
-                        <span>Semua Bagian</span>
+                    <button type="button" id="btnCheckAllVisible" onclick="checkAllVisible()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1" title="Centang semua item / tekan lagi untuk mengosongkan centang">
+                        <span id="btnCheckAllVisibleIcon">√</span>
+                        <span id="btnCheckAllVisibleText">Semua Bagian</span>
                     </button>
                 </div>
 
@@ -1210,28 +1210,10 @@
             renderChecklist();
         };
 
-        window.handleSearchInput = function() {
-            const q = (document.getElementById('searchInput')?.value || '').trim();
-            if (q && state.sectionFilter === 'ISSUES') {
-                state.sectionFilter = 'ALL';
-                updateFilterPills();
-            }
-            renderChecklist();
-        };
-
-        window.clearSearch = function() {
-            const input = document.getElementById('searchInput');
-            if (input) {
-                input.value = '';
-                input.focus();
-            }
-            renderChecklist();
-        };
-
-        window.checkAllVisible = function() {
+        function getVisibleItems() {
             const shiftItems = state.dayData[state.currentShift].items;
             const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
-            let updatedCount = 0;
+            const visible = [];
 
             CHECKLIST_SCHEMA.forEach(sub => {
                 if (state.sectionFilter !== 'ALL' && state.sectionFilter !== 'ISSUES' && sub.section !== state.sectionFilter) {
@@ -1246,20 +1228,74 @@
                         const hay = `${sub.sectionTitle} ${sub.subTitle} ${item.name} ${entry.note || ''}`.toLowerCase();
                         if (!hay.includes(query)) return;
                     }
-                    if (!entry.status) {
-                        shiftItems[item.id] = { status: '√', note: entry.note || '' };
-                        updatedCount++;
-                    }
+                    visible.push(item);
                 });
             });
 
-            if (updatedCount > 0) {
+            return visible;
+        }
+
+        function updateGlobalCheckAllButton() {
+            const btn = document.getElementById('btnCheckAllVisible');
+            const iconEl = document.getElementById('btnCheckAllVisibleIcon');
+            const textEl = document.getElementById('btnCheckAllVisibleText');
+            if (!btn || !iconEl || !textEl) return;
+
+            const shiftItems = state.dayData[state.currentShift].items;
+            const visibleItems = getVisibleItems();
+            const isAllChecked = visibleItems.length > 0 && visibleItems.every(it => shiftItems[it.id]?.status === '√');
+
+            if (isAllChecked) {
+                btn.className = 'shrink-0 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1 ring-2 ring-amber-300';
+                iconEl.textContent = '✕';
+                textEl.textContent = 'Batal Semua';
+            } else {
+                btn.className = 'shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1';
+                iconEl.textContent = '√';
+                textEl.textContent = 'Semua Bagian';
+            }
+        }
+
+        window.checkAllVisible = function() {
+            const shiftItems = state.dayData[state.currentShift].items;
+            const visibleItems = getVisibleItems();
+            if (visibleItems.length === 0) {
+                showToast('Tidak ada item checklist pada tampilan ini');
+                return;
+            }
+
+            const isAllChecked = visibleItems.every(it => shiftItems[it.id]?.status === '√');
+            let changedCount = 0;
+
+            if (isAllChecked) {
+                // Tekan kedua kali: kosongkan seluruh centang Normal (√)
+                visibleItems.forEach(item => {
+                    if (shiftItems[item.id]?.status === '√') {
+                        shiftItems[item.id].status = '';
+                        changedCount++;
+                    }
+                });
                 saveDayData();
                 updateStatsAndBadges();
                 renderChecklist();
-                showToast(`✓ ${updatedCount} item kosong ditandai Normal (√)`);
+                showToast(`✕ Centang pada ${changedCount} item dikosongkan`);
             } else {
-                showToast('Semua item pada tampilan ini sudah terisi');
+                // Tekan pertama kali: isi centang Normal (√) untuk semua item yang belum berstatus
+                visibleItems.forEach(item => {
+                    const entry = shiftItems[item.id] || { status: '', note: '' };
+                    if (!entry.status) {
+                        shiftItems[item.id] = { status: '√', note: entry.note || '' };
+                        changedCount++;
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                if (changedCount > 0) {
+                    showToast(`✓ ${changedCount} item ditandai Normal (√)`);
+                } else {
+                    showToast('Semua item pada tampilan ini sudah memiliki status');
+                }
             }
         };
 
@@ -1287,16 +1323,38 @@
         window.checkAllInSub = function(subIndex) {
             const sub = CHECKLIST_SCHEMA[subIndex];
             const shiftItems = state.dayData[state.currentShift].items;
-            sub.items.forEach(item => {
-                if (!shiftItems[item.id]) shiftItems[item.id] = { status: '', note: '' };
-                if (!shiftItems[item.id].status) {
-                    shiftItems[item.id].status = '√';
+            const isSubAllChecked = sub.items.length > 0 && sub.items.every(item => shiftItems[item.id]?.status === '√');
+
+            if (isSubAllChecked) {
+                // Tekan kembali: kosongkan centang Normal (√) di sub ini
+                sub.items.forEach(item => {
+                    if (shiftItems[item.id]?.status === '√') {
+                        shiftItems[item.id].status = '';
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                showToast(`✕ Centang pada ${sub.subTitle} dikosongkan`);
+            } else {
+                // Tekan pertama kali: isi centang Normal (√) untuk item kosong di sub ini
+                let count = 0;
+                sub.items.forEach(item => {
+                    if (!shiftItems[item.id]) shiftItems[item.id] = { status: '', note: '' };
+                    if (!shiftItems[item.id].status) {
+                        shiftItems[item.id].status = '√';
+                        count++;
+                    }
+                });
+                saveDayData();
+                updateStatsAndBadges();
+                renderChecklist();
+                if (count > 0) {
+                    showToast(`✓ ${sub.subTitle} ditandai Normal (√)`);
+                } else {
+                    showToast(`Semua item di ${sub.subTitle} sudah terisi`);
                 }
-            });
-            saveDayData();
-            updateStatsAndBadges();
-            renderChecklist();
-            showToast(`Semua item kosong di ${sub.subTitle} ditandai Normal (√)`);
+            }
         };
 
         function updateShiftTabs() {
@@ -1401,6 +1459,7 @@
                 const subKey = `${sub.section}_${subIdx}`;
                 const isCollapsed = !!state.collapsedSubs[subKey] && !query;
                 const subFilledCount = sub.items.filter(it => currItems[it.id]?.status).length;
+                const isSubAllNormal = sub.items.length > 0 && sub.items.every(it => currItems[it.id]?.status === '√');
 
                 html += `
                     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -1413,8 +1472,8 @@
                                 </div>
                             </button>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="checkAllInSub(${subIdx})" class="bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">
-                                    √ Semua
+                                <button type="button" onclick="checkAllInSub(${subIdx})" class="${isSubAllNormal ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white border-emerald-600 shadow-sm' : 'bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-700 border-emerald-200'} border text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">
+                                    ${isSubAllNormal ? '✓ Tercentang' : '√ Semua'}
                                 </button>
                                 <button type="button" onclick="toggleSubAccordion('${subKey}')" class="p-1.5 text-slate-400 hover:text-slate-600">
                                     <svg class="w-4 h-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1477,6 +1536,7 @@
             }
 
             container.innerHTML = html;
+            updateGlobalCheckAllButton();
         }
 
         function renderAll() {
