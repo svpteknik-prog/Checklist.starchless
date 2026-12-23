@@ -1,15 +1,3 @@
-
-
-
-
-spv teknik
-Plus
-
-
-index
-
-Ekspor
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1727,4 +1715,435 @@ Ekspor
 
         window.confirmResetShift = function() {
             const roman = state.currentShift === '1' ? 'I' : state.currentShift === '2' ? 'II' : 'III';
-            document.getElementBy
+            document.getElementById('confirmTitle').textContent = `Reset Data Shift ${roman}?`;
+            document.getElementById('confirmMessage').textContent = `Seluruh checklist dan nama teknisi pada Shift ${roman} tanggal ${state.date} akan dikosongkan.`;
+            document.getElementById('confirmActionBtn').onclick = function() {
+                state.dayData[state.currentShift] = { techName: '', spvName: '', locked: false, items: {} };
+                saveDayData();
+                closeConfirmDialog();
+                closeRecapModal();
+                renderAll();
+                showToast(`Data Shift ${roman} berhasil direset`);
+            };
+            document.getElementById('confirmDialog').classList.remove('hidden');
+        };
+
+        window.closeConfirmDialog = function() {
+            document.getElementById('confirmDialog').classList.add('hidden');
+        };
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        // =========================================================================
+        // 6. EXPORT CSV & PRINT / SAVE PDF (FORMAL A4 LAYOUT)
+        // =========================================================================
+        window.exportToCSV = function() {
+            const rows = [
+                ['PT. YUPI INDO JELLY GUM Tbk. - DEPT. TEKNIK'],
+                ['LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS'],
+                ['Form No: F 12/YIJG-T-01', `Tanggal: ${state.date}`],
+                [
+                    'Shift I Teknisi:', state.dayData['1'].techName || '-', 'SPV:', state.dayData['1'].spvName || '-',
+                    'Shift II Teknisi:', state.dayData['2'].techName || '-', 'SPV:', state.dayData['2'].spvName || '-',
+                    'Shift III Teknisi:', state.dayData['3'].techName || '-', 'SPV:', state.dayData['3'].spvName || '-'
+                ],
+                [],
+                ['Bagian', 'Sub Bagian', 'No', 'Item Pemeriksaan', 'Shift I Status', 'Shift I Ket/Nilai', 'Shift II Status', 'Shift II Ket/Nilai', 'Shift III Status', 'Shift III Ket/Nilai']
+            ];
+
+            CHECKLIST_SCHEMA.forEach(sub => {
+                sub.items.forEach((item, idx) => {
+                    const d1 = state.dayData['1'].items[item.id] || {};
+                    const d2 = state.dayData['2'].items[item.id] || {};
+                    const d3 = state.dayData['3'].items[item.id] || {};
+                    rows.push([
+                        sub.sectionTitle,
+                        sub.subTitle,
+                        idx + 1,
+                        item.name,
+                        d1.status || '',
+                        d1.note || '',
+                        d2.status || '',
+                        d2.note || '',
+                        d3.status || '',
+                        d3.note || ''
+                    ]);
+                });
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Checklist_Starchless_YIJG_${state.date}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File CSV/Excel berhasil diunduh');
+        };
+
+        function getWeekDatesMondayToSunday(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const baseDate = new Date(y, m - 1, d);
+            const dayOfWeek = baseDate.getDay(); // 0 = Minggu, 1 = Senin, ...
+            const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const monday = new Date(y, m - 1, d + diffToMonday);
+
+            const dayNames = ['SENIN', 'SELASA', 'RABU', 'KAMIS', "JUM'AT", 'SABTU', 'MINGGU'];
+            const shortDayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+            const weekList = [];
+
+            for (let i = 0; i < 7; i++) {
+                const cur = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+                const yyyy = cur.getFullYear();
+                const mm = String(cur.getMonth() + 1).padStart(2, '0');
+                const dd = String(cur.getDate()).padStart(2, '0');
+                weekList.push({
+                    dateStr: `${yyyy}-${mm}-${dd}`,
+                    shortDate: `${dd}/${mm}`,
+                    fullShortDate: `${dd}/${mm}/${String(yyyy).slice(-2)}`,
+                    dayName: dayNames[i],
+                    shortDayName: shortDayNames[i]
+                });
+            }
+            return weekList;
+        }
+
+        async function fetchWeekDataFromSheets(weekDates) {
+            const weekMap = {};
+            weekDates.forEach(w => {
+                weekMap[w.dateStr] = loadDayData(w.dateStr);
+            });
+            weekMap[state.date] = state.dayData;
+
+            if (!state.gasUrl || !state.gasUrl.startsWith('http')) {
+                return weekMap;
+            }
+
+            try {
+                const startDate = weekDates[0].dateStr;
+                const endDate = weekDates[6].dateStr;
+                const url = `${state.gasUrl}?action=getWeeklyChecklist&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`;
+                const res = await fetch(url);
+                const json = await res.json();
+                if (json.status === 'success' && json.weekData) {
+                    weekDates.forEach(w => {
+                        if (w.dateStr !== state.date && json.weekData[w.dateStr]) {
+                            weekMap[w.dateStr] = json.weekData[w.dateStr];
+                            localStorage.setItem(getStorageKey(w.dateStr), JSON.stringify(json.weekData[w.dateStr]));
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Menggunakan data lokal mingguan karena fetch Sheets gagal:', err);
+            }
+            return weekMap;
+        }
+
+        window.printWeeklyReport = async function() {
+            const btn = document.getElementById('btnPrintWeeklyBottom');
+            const origHtml = btn ? btn.innerHTML : '';
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span>Menyiapkan PDF...</span>';
+                }
+                saveDayData();
+
+                const printEl = document.getElementById('printDocument');
+                if (!printEl) return;
+
+                const weekDates = getWeekDatesMondayToSunday(state.date);
+                const weekMap = await fetchWeekDataFromSheets(weekDates);
+                const periodeLabel = `${weekDates[0].fullShortDate} s/d ${weekDates[6].fullShortDate}`;
+
+                let tableRowsHtml = '';
+                let lastSection = '';
+
+                CHECKLIST_SCHEMA.forEach(sub => {
+                    if (sub.section !== lastSection) {
+                        lastSection = sub.section;
+                        tableRowsHtml += `
+                            <tr style="background-color: #dbeafe;">
+                                <td colspan="24" style="font-weight: 800; font-size: 7.5pt; padding: 3px 5px; letter-spacing: 0.2px;">
+                                    ${escapeHtml(sub.sectionTitle)}
+                                </td>
+                            </tr>
+                        `;
+                    }
+
+                    tableRowsHtml += `
+                        <tr style="background-color: #f1f5f9;">
+                            <td colspan="24" style="font-weight: 700; font-size: 7pt; padding: 2px 5px;">
+                                ${escapeHtml(sub.subTitle)}
+                            </td>
+                        </tr>
+                    `;
+
+                    sub.items.forEach((item, idx) => {
+                        const notesArr = [];
+                        let dayCellsHtml = '';
+
+                        weekDates.forEach(w => {
+                            const dayObj = weekMap[w.dateStr] || createEmptyDayData();
+                            ['1', '2', '3'].forEach(s => {
+                                const entry = (dayObj[s] && dayObj[s].items && dayObj[s].items[item.id]) || {};
+                                const st = entry.status || '';
+                                const roman = s === '1' ? 'I' : s === '2' ? 'II' : 'III';
+                                const isIssue = st && st !== '√';
+                                dayCellsHtml += `<td style="text-align: center; font-weight: 700; ${isIssue ? 'background-color: #fef3c7;' : ''}">${escapeHtml(st)}</td>`;
+                                if (entry.note) {
+                                    notesArr.push(`${w.shortDayName}(S${roman}): ${escapeHtml(entry.note)}`);
+                                }
+                            });
+                        });
+
+                        tableRowsHtml += `
+                            <tr>
+                                <td style="text-align: center;">${idx + 1}</td>
+                                <td style="font-weight: ${item.isParameter ? '600' : '400'}; padding-left: 4px;">${escapeHtml(item.name)}</td>
+                                ${dayCellsHtml}
+                                <td style="font-size: 6pt; padding: 2px 3px;">${notesArr.join('; ')}</td>
+                            </tr>
+                        `;
+                    });
+                });
+
+                const dayHeadersTop = weekDates.map(w => `
+                    <th colspan="3" style="text-align: center; padding: 2px 1px;">
+                        <div>${w.dayName}</div>
+                        <div style="font-size: 5.8pt; font-weight: 600;">TGL: ${w.shortDate}</div>
+                    </th>
+                `).join('');
+
+                const shiftSubHeaders = weekDates.map(() => `
+                    <th style="text-align: center;">I</th>
+                    <th style="text-align: center;">II</th>
+                    <th style="text-align: center;">III</th>
+                `).join('');
+
+                const dayColGroups = weekDates.map(() => `
+                    <col style="width: 2.3%;">
+                    <col style="width: 2.3%;">
+                    <col style="width: 2.3%;">
+                `).join('');
+
+                // Tabel Nama Teknisi & SPV per Hari & Shift
+                const signDayHeaders = weekDates.map(w => `<th>${w.dayName} (${w.shortDate})</th>`).join('');
+                const signRowsHtml = ['1', '2', '3'].map(s => {
+                    const roman = s === '1' ? 'I' : s === '2' ? 'II' : 'III';
+                    const cells = weekDates.map(w => {
+                        const dObj = weekMap[w.dateStr] || createEmptyDayData();
+                        const tech = dObj[s]?.techName || '-';
+                        const spv = dObj[s]?.spvName || '-';
+                        return `<td style="font-size: 6pt; line-height: 1.2;"><strong>${escapeHtml(tech)}</strong><br><span style="color:#475569;">SPV: ${escapeHtml(spv)}</span></td>`;
+                    }).join('');
+                    return `<tr><td style="font-weight: 700; background-color: #f8fafc;">Shift ${roman}</td>${cells}</tr>`;
+                }).join('');
+
+                printEl.innerHTML = `
+                    <!-- Kop Surat & Header Form -->
+                    <table class="print-header-table">
+                        <colgroup>
+                            <col style="width: 11%;">
+                            <col style="width: 63%;">
+                            <col style="width: 26%;">
+                        </colgroup>
+                        <tr>
+                            <td style="text-align: center; padding: 4px;">
+                                <svg width="78" height="42" viewBox="0 0 210 112" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;" aria-label="Logo Yupi">
+                                    <defs>
+                                        <radialGradient id="printYupiRed" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#ff6b5b"/>
+                                            <stop offset="45%" stop-color="#e11d1d"/>
+                                            <stop offset="100%" stop-color="#991b1b"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiYellow" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#fef08a"/>
+                                            <stop offset="50%" stop-color="#facc15"/>
+                                            <stop offset="100%" stop-color="#ca8a04"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiGreen" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#4ade80"/>
+                                            <stop offset="50%" stop-color="#16a34a"/>
+                                            <stop offset="100%" stop-color="#14532d"/>
+                                        </radialGradient>
+                                        <radialGradient id="printYupiBlue" cx="35%" cy="30%" r="70%">
+                                            <stop offset="0%" stop-color="#7dd3fc"/>
+                                            <stop offset="50%" stop-color="#0284c7"/>
+                                            <stop offset="100%" stop-color="#0369a1"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <g stroke="#cbd5e1" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <g stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                                        <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="#ffffff"/>
+                                        <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="#ffffff"/>
+                                        <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="#ffffff"/>
+                                        <ellipse cx="177" cy="27" rx="10" ry="9" fill="#ffffff"/>
+                                        <rect x="168" y="42" width="18" height="45" rx="9" fill="#ffffff"/>
+                                    </g>
+                                    <path d="M22 22 C28 18 35 23 39 34 L43 44 L48 33 C52 22 59 17 65 21 C71 25 70 35 64 46 L52 65 L52 84 C52 93 34 93 34 84 L34 65 L21 45 C15 35 16 25 22 22 Z" fill="url(#printYupiRed)"/>
+                                    <ellipse cx="26" cy="30" rx="3.2" ry="6" transform="rotate(-22 26 30)" fill="#ffffff" opacity="0.65"/>
+                                    <ellipse cx="56" cy="29" rx="3" ry="5.5" transform="rotate(22 56 29)" fill="#ffffff" opacity="0.6"/>
+                                    <path d="M68 47 C68 38 82 38 82 47 L82 69 C82 74 91 74 91 69 L91 47 C91 38 105 38 105 47 L105 71 C105 85 95 90 86 90 C77 90 68 85 68 71 Z" fill="url(#printYupiYellow)"/>
+                                    <ellipse cx="73" cy="51" rx="2.5" ry="6" fill="#ffffff" opacity="0.7"/>
+                                    <path d="M115 44 C115 37 129 37 129 43 C133 39 139 38 145 40 C156 44 161 58 156 71 C151 83 138 87 129 82 L129 94 C129 102 115 102 115 94 Z" fill="url(#printYupiGreen)"/>
+                                    <circle cx="137" cy="62" r="7.5" fill="#ffffff"/>
+                                    <ellipse cx="121" cy="50" rx="2.5" ry="6.5" fill="#ffffff" opacity="0.6"/>
+                                    <ellipse cx="177" cy="27" rx="10" ry="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="174" cy="24" rx="3.5" ry="2.2" transform="rotate(-20 174 24)" fill="#ffffff" opacity="0.75"/>
+                                    <rect x="168" y="42" width="18" height="45" rx="9" fill="url(#printYupiBlue)"/>
+                                    <ellipse cx="173" cy="52" rx="2.5" ry="7" fill="#ffffff" opacity="0.65"/>
+                                </svg>
+                                <div style="font-size: 6pt; font-weight: 700; color: #1e293b; margin-top: 1px;">PT. YIJG Tbk.</div>
+                            </td>
+                            <td style="text-align: left; padding: 4px 8px;">
+                                <div style="font-size: 10pt; font-weight: 800; letter-spacing: 0.2px;">PT. YUPI INDO JELLY GUM Tbk.</div>
+                                <div style="font-size: 8pt; font-weight: 700; margin-top: 1px;">Teknik Proses</div>
+                                <div style="font-size: 8.5pt; font-weight: 800; margin-top: 2px; text-transform: uppercase;">
+                                    LAPORAN PEMERIKSAAN HARIAN MOULDING DAN KITCHEN STARCHLESS
+                                </div>
+                            </td>
+                            <td style="padding: 0; vertical-align: top;">
+                                <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7pt;">
+                                    <tr>
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 3px 5px; font-weight: 700;">
+                                            FORM NO : F 12/YIJG-T-01
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: none !important; border-bottom: 1px solid #000 !important; padding: 3px 5px; font-weight: 600;">
+                                            NO : ..............................
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: none !important; padding: 3px 5px; font-weight: 700;">
+                                            Periode : ${escapeHtml(periodeLabel)}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Tabel Utama Checklist Mingguan (Senin - Minggu) -->
+                    <table class="print-table">
+                        <colgroup>
+                            <col style="width: 2.7%;">
+                            <col style="width: 26%;">
+                            ${dayColGroups}
+                            <col style="width: 23%;">
+                        </colgroup>
+                        <thead>
+                            <tr style="background-color: #e2e8f0;">
+                                <th rowspan="2" style="text-align: center;">NO</th>
+                                <th rowspan="2" style="text-align: center;">BAGIAN MESIN / ITEM YANG DIPERIKSA</th>
+                                ${dayHeadersTop}
+                                <th rowspan="2" style="text-align: center;">KET</th>
+                            </tr>
+                            <tr style="background-color: #e2e8f0;">
+                                ${shiftSubHeaders}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRowsHtml}
+                        </tbody>
+                    </table>
+
+                    <!-- Kotak Legenda Kode -->
+                    <table class="print-sign-table" style="margin-top: 5px; font-size: 6.5pt;">
+                        <tr>
+                            <td style="text-align: left; background-color: #f8fafc; padding: 3px 5px;">
+                                <strong>KETERANGAN KODE :</strong>
+                                &nbsp; <strong>√</strong> = Normal
+                                &nbsp;|&nbsp; <strong>L</strong> = Lubrikasi
+                                &nbsp;|&nbsp; <strong>P</strong> = Pengencangan
+                                &nbsp;|&nbsp; <strong>C</strong> = Cleaning
+                                &nbsp;|&nbsp; <strong>X</strong> = L + P + C
+                                &nbsp;|&nbsp; <strong>W</strong> = Warning
+                                &nbsp;|&nbsp; <strong>HT</strong> = High Torque
+                                &nbsp;|&nbsp; <strong>R</strong> = Refill
+                                &nbsp;|&nbsp; <strong>S</strong> = Setting
+                                &nbsp;|&nbsp; <strong>CH</strong> = Change
+                                &nbsp;|&nbsp; <strong>SR</strong> = Service
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Tabel Petugas Teknisi & SPV Mingguan (Senin - Minggu) -->
+                    <table class="print-sign-table">
+                        <colgroup>
+                            <col style="width: 9%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                        </colgroup>
+                        <thead>
+                            <tr style="background-color: #e2e8f0;">
+                                <th>SHIFT</th>
+                                ${signDayHeaders}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${signRowsHtml}
+                        </tbody>
+                    </table>
+                `;
+
+                closeRecapModal();
+                showToast('Pilih "Save as PDF" (Landscape) pada tujuan printer');
+                setTimeout(() => {
+                    window.print();
+                }, 200);
+            } catch (err) {
+                console.error('Error cetak PDF mingguan:', err);
+                showToast('Gagal menyiapkan dokumen cetak mingguan');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        };
+
+        function formatFullDayDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${days[dateObj.getDay()]}, ${String(d).padStart(2, '0')} ${months[m - 1]} ${y}`;
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            state.dayData = loadDayData(state.date);
+            renderAll();
+            // Otomatis tarik data hari ini dari Google Sheets jika URL sudah dikonfigurasi
+            if (state.gasUrl && state.gasUrl.startsWith('http')) {
+                fetchFromGoogleSheets(true);
+            }
+        });
+    </script>
+</body>
+</html>
