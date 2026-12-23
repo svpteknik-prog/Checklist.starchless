@@ -1192,7 +1192,19 @@
                 const res = await fetch(url);
                 const json = await res.json();
                 if (json.status === 'success' && json.dayData) {
-                    state.dayData = json.dayData;
+                    const merged = createEmptyDayData();
+                    ['1', '2', '3'].forEach(s => {
+                        const incoming = json.dayData[s] || {};
+                        const hasEntries = incoming.items && Object.values(incoming.items).some(v => v && (v.status || v.note));
+                        const hasHeader = !!(incoming.techName || incoming.spvName);
+                        merged[s] = {
+                            techName: incoming.techName || '',
+                            spvName: incoming.spvName || '',
+                            locked: incoming.locked !== undefined ? !!incoming.locked : (hasEntries || hasHeader),
+                            items: incoming.items || {}
+                        };
+                    });
+                    state.dayData = merged;
                     saveDayData();
                     renderAll();
                     if (!silent) {
@@ -1221,6 +1233,11 @@
         };
 
         window.switchShift = function(shift) {
+            if (isShiftLockedOrSynced(shift) && shift !== state.currentShift) {
+                const roman = shift === '1' ? 'I' : shift === '2' ? 'II' : 'III';
+                showToast(`Shift ${roman} sudah ada di Spreadsheet. Buka via Edit Checklist jika ingin mengubah.`);
+                return;
+            }
             state.currentShift = shift;
             renderAll();
         };
@@ -1404,6 +1421,12 @@
             }
         };
 
+        function isShiftLockedOrSynced(shift) {
+            const sObj = state.dayData && state.dayData[shift];
+            if (!sObj) return false;
+            return !!sObj.locked;
+        }
+
         function updateShiftTabs() {
             const labels = { '1': 'S1', '2': 'S2', '3': 'S3' };
             const techPlaceholder = document.querySelector('#techName option[value=""]');
@@ -1411,9 +1434,29 @@
 
             ['1', '2', '3'].forEach(s => {
                 const tab = document.getElementById(`shiftTab-${s}`);
-                if (s === state.currentShift) {
+                if (!tab) return;
+                const isLocked = isShiftLockedOrSynced(s);
+                const isCurrent = s === state.currentShift;
+
+                if (isLocked && !isCurrent) {
+                    tab.disabled = true;
+                    tab.setAttribute('aria-disabled', 'true');
+                    tab.title = 'Shift sudah ada di Spreadsheet / terkunci. Klik Edit Checklist untuk membuka.';
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-70';
+                } else if (isLocked && isCurrent) {
+                    tab.disabled = false;
+                    tab.removeAttribute('aria-disabled');
+                    tab.title = 'Shift aktif terkunci (sudah di Spreadsheet). Klik Edit Checklist untuk membuka.';
+                    tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-slate-500 text-white shadow cursor-pointer';
+                } else if (isCurrent) {
+                    tab.disabled = false;
+                    tab.removeAttribute('aria-disabled');
+                    tab.title = '';
                     tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 bg-blue-900 text-white shadow';
                 } else {
+                    tab.disabled = false;
+                    tab.removeAttribute('aria-disabled');
+                    tab.title = '';
                     tab.className = 'shift-tab py-1 px-1.5 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-white';
                 }
             });
@@ -1606,7 +1649,7 @@
                 const roman = state.currentShift === '1' ? '1 (I)' : state.currentShift === '2' ? '2 (II)' : '3 (III)';
                 const filledCount = Object.values(shiftObj.items).filter(v => v && v.status).length;
                 document.getElementById('lockedShiftTitle').textContent = `Checklist Shift ${roman} Tersimpan`;
-                document.getElementById('lockedShiftSubtitle').textContent = `Teknisi: ${shiftObj.techName || '-'} • Terisi ${filledCount}/${TOTAL_ITEMS} item. Klik tombol di bawah untuk mengubah data.`;
+                document.getElementById('lockedShiftSubtitle').textContent = `Teknisi: ${shiftObj.techName || '-'} • Terisi ${filledCount}/${TOTAL_ITEMS} item. Tombol shift dikunci abu-abu; klik Edit Checklist untuk membuka.`;
                 lockedCard.classList.remove('hidden');
                 checklistContainer.classList.add('hidden');
                 if (searchBarSection) searchBarSection.classList.add('hidden');
@@ -2107,6 +2150,21 @@
                         <tbody>
                             ${signRowsHtml}
                         </tbody>
+                    </table>
+                    <!-- Blok Mengetahui Manager Teknik -->
+                    <table class="print-sign-table" style="margin-top: 8px; width: 280px; margin-left: auto;">
+                        <tr>
+                            <th style="background-color: #e2e8f0; padding: 3px 6px;">Mengetahui,</th>
+                        </tr>
+                        <tr>
+                            <td style="height: 44px;"></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 700; padding: 3px 6px; line-height: 1.3;">
+                                Imam Maliki<br>
+                                <span style="font-weight: 600; font-size: 6.2pt;">(Manager Teknik)</span>
+                            </td>
+                        </tr>
                     </table>
                 `;
 
